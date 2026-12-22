@@ -4,6 +4,19 @@
 
 [下载 Windows 安装包](https://github.com/Jamesczw/AICut-Dir.PR/releases/latest) · [安装与登录](安装说明.md) · [工作流说明](SKILL.md) · [Premiere 与 MCP](references/premiere.md)
 
+## 选择安装模式
+
+把解压目录交给 Agent，要求“检测这台电脑并部署 AI-Cut-Director”。也可以直接双击 `install.cmd`。
+
+| 模式 | 适用情况 | 操作 |
+| --- | --- | --- |
+| 自动匹配 | 发现 Premiere 25.x 和 CEP 12 | 默认安装 Skill 和面板 |
+| 指定目录 | 软件位于其他盘或自定义目录 | 粘贴安装文件夹或 EXE 路径继续检测 |
+| 兼容试装 | 24.x 或 26.x 且有 CEP 12 | 确认可接受未验证的风险后试装 |
+| 独立 Skill | 没有 Premiere 或不使用面板 | 双击 `install-skill-only.cmd` |
+
+独立模式在 Agent 中完成分镜、选材、剪辑表和可用的本地媒体处理。导出视频需安装 FFmpeg。面板操作和 Premiere 轨道写入仅限完整模式。
+
 ## 从一条新序列开始
 
 1. 准备 Windows 版 Premiere Pro 25.x、CEP 12 和带 Codex CLI 与 Python 运行环境的桌面端。解压发行包，在 `ai-cut-director` 中运行 `install.cmd`，按提示登录。
