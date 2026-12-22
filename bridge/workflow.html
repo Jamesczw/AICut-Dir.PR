@@ -1,0 +1,523 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Cut Director · 审片工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101318;color:#e8ebf0;font:14px/1.6 "Microsoft YaHei UI",sans-serif;--line:#303641;--mint:#7fe8c4;color-scheme:dark}header,.row,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding:13px 22px;background:#191d24;gap:17px}strong{color:var(--mint);letter-spacing:2px}b{font-size:16px}.end{margin-left:auto}button,select,a{font:inherit;color:inherit;background:#232934;border:1px solid #363e4b;border-radius:7px;padding:6px 13px;cursor:pointer;text-decoration:none;max-width:100%}button:hover,a:hover{background:#333d49}button:disabled{opacity:.42;cursor:default}.primary{background:var(--mint);border-color:transparent;color:#09271e;font-weight:bold}.primary:hover{background:#9bf8d7}.danger{color:#ffb397;border-color:#734c43;background:#312528}small,label{font-size:12px;color:#9daabb}.badge{padding:3px 10px;color:var(--mint);background:#1a3933;font:13px/1.6 Consolas;border-radius:6px}
+main{display:grid;grid-template-columns:208px minmax(0,1fr);max-width:1600px;margin:auto}nav{border-right:1px solid var(--line);background:#151920;min-height:calc(100vh - 66px);padding:23px 13px}nav button{display:flex;align-items:center;gap:11px;width:100%;background:transparent;border:0;text-align:left;padding:13px 11px;margin:4px 0}nav i{font:13px Consolas;color:#8190a5;border:1px solid #3c4554;border-radius:50%;width:24px;height:24px;text-align:center;line-height:22px}nav .passed i{color:var(--mint);border-color:#32695b}nav .now{background:#1e3c38;color:var(--mint)}nav .now i{background:var(--mint);color:#173731}nav small{display:block;padding:0 10px 9px}#stage{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}
+section{padding:16px 23px;min-width:0}#head{margin-bottom:12px}#preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,30%);height:clamp(312px,calc(100vh - 580px),625px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#07090d}#screen{position:relative;min-height:0;background:radial-gradient(ellipse,#1d2430,#06080b)}video{width:100%;height:100%;object-fit:contain;display:block}#list{background:#191e25;overflow:auto}#list button{display:grid;width:100%;grid-template-columns:38px 1fr 60px;align-items:center;text-align:left;padding:10px;gap:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:13px}#list button:hover{background:#252e38}#list button.on{background:#204039;box-shadow:inset 3px 0 var(--mint)}#list img{width:36px;height:46px;object-fit:cover;border-radius:4px}#list em{display:block;font:12px Consolas;color:var(--mint)}#story{border:1px solid var(--line);background:#191e25;border-radius:12px;padding:15px 18px;margin:13px 0}#script{margin:7px 0 12px;white-space:pre-wrap}#cards{display:flex;gap:10px;overflow:auto;padding:2px 0 8px}#cards button{flex:0 0 30%;min-width:185px;display:flex;text-align:left;align-items:center;gap:11px;padding:6px 10px;overflow:hidden}#cards button.sel{border-color:var(--mint);background:#1d3834}#cards img,#cards video{height:64px;width:66px;object-fit:cover;flex-shrink:0;border-radius:5px;background:#090c10}#cards span{min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}#cards label{display:block;color:var(--mint)}.bar{gap:7px}.bar button{font-size:13px}#ai{color:#cab9ff}textarea{width:100%;font:inherit;resize:vertical;padding:10px;background:#181d24;border:1px solid #39424f;border-radius:8px;min-height:65px;margin:6px 0}#hint{color:#f8c068;font-size:13px;overflow-wrap:anywhere}#footer{padding:4px 0 10px}#footer button{padding:8px 18px}#modal{position:fixed;inset:0;background:#05070bc7;z-index:30;display:grid;place-items:center;padding:14px}#modal[hidden],[hidden]{display:none!important}#box{background:#1a1f27;border:1px solid #46515d;border-radius:13px;max-height:90vh;width:min(840px,100%);overflow:auto;box-shadow:0 20px 100px #0008;padding:18px;overflow-wrap:anywhere}#box p{white-space:pre-wrap}#body video,#body img{width:100%;max-height:55vh;object-fit:contain}#body audio{width:100%}#body article{padding:11px 0;border-bottom:1px solid var(--line)}#body label{color:var(--mint);margin-right:10px}#bar{margin-top:14px}#mobile{display:none}#time{font:14px Consolas;color:var(--mint)}#error{color:#ffab89}#headerTitle{overflow-wrap:anywhere}#btns{margin-top:4px}
+@media(max-width:1030px){main{grid-template-columns:157px minmax(0,1fr)}nav{padding:14px 7px}section{padding:12px}#preview{grid-template-columns:1fr 225px}#list button{grid-template-columns:28px 1fr;gap:6px}#list small{display:none}#list img{width:26px;height:36px}#cards button{min-width:160px;flex:0 0 32%}#cards video{width:44px}header{gap:9px;padding:9px 14px}}
+@media(max-width:760px){body{font-size:13px}main{display:block}nav{min-height:0;padding:5px 8px;border-right:0}nav small,#stage,header strong,#list{display:none}#steps{display:flex;overflow:auto;gap:5px}nav button{flex:none;width:auto;padding:5px 9px;margin:0;gap:5px}nav i{font-size:11px;width:20px;height:20px;line-height:18px}#mobile{display:block;max-width:60%}#preview{display:block;height:clamp(194px,35vh,390px)}#screen{height:100%}section{padding:8px}#story{padding:10px;margin:8px 0}#cards button{min-width:135px;gap:6px;padding:5px}#cards video,#cards img{width:36px;height:49px}.row,.bar{gap:6px}button,select,a,#footer button{font-size:12px;padding:5px 8px}b{font-size:14px}header{padding:7px}#footer{position:sticky;bottom:0;background:#101318;padding:7px 0;border-top:1px solid var(--line)}#head{margin-bottom:6px}#hint{width:100%}#linkPr{font-size:11px}}
+
+.prPanel #preview,.prPanel #linkPr,.prPanel #mobile,.prPanel #prev,.prPanel #next,.prPanel #timeline{display:none!important}
+.prPanel #story{margin-top:6px}.prPanel #prPick{display:block;color:var(--mint);font-size:13px;overflow-wrap:anywhere}
+.prPanel #footer{position:sticky;bottom:0;background:#101318;padding:7px 0}
+.prPanel #cards button{min-width:135px}.prPanel #cards video{width:44px}
+.prPanel main{min-height:0}.prPanel section{padding:10px}.prPanel #shot{font-size:14px}
+.prPanel #story{padding:10px}.prPanel #stamp{font-size:12px}
+#prPick{display:none}
+#capZone article[hidden],#capZone[hidden],#story[hidden]{display:none!important}#capZone article{margin:10px 0}#capZone textarea{width:100%;margin-top:8px}#capZone input[type=checkbox]{width:auto} .prPanel #overview,.prPanel #sheet,.prPanel #back,.prPanel #footer[hidden],.prPanel #approve[hidden],.prPanel #prPick[hidden],.prPanel #btns[hidden],.prPanel #cards[hidden],.prPanel #stageForm[hidden],.prPanel #arrangeVideo[hidden],.prPanel .row[hidden],.prPanel #delivery[hidden],.prPanel #memo[hidden]{display:none!important}
+.prPanel #approve{margin-left:auto}.prPanel #steps .now{background:#203e3b;color:var(--mint)}.prPanel #stageForm{margin:12px 0}.prPanel #stageForm label{display:block;margin:8px 0 4px}.prPanel #stageForm textarea,.prPanel #stageForm select{display:block;width:100%;max-width:100%;margin:4px 0 8px}.prPanel #stageForm audio{width:100%;height:38px}.prPanel #delivery{display:grid;gap:9px;max-width:540px;padding-top:8px}.prPanel #delivery label{display:flex;align-items:center;gap:12px;padding:16px;border:1px solid var(--line);border-radius:9px;background:#191e26;cursor:pointer;color:#eff3f6}.prPanel #delivery label.selected{border-color:var(--mint);background:#193630}.prPanel #delivery input{width:auto;accent-color:var(--mint)}#delivery[hidden],#stageForm[hidden]{display:none!important}/* The right pane owns vertical page scrolling. */
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+body>header{flex:none}
+body>main{width:100%;min-height:0;flex:1 1 0;margin:0 auto;overflow:hidden;grid-template-rows:minmax(0,1fr)}
+body>main>nav{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+body>main>section{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:10px 62px}
+@media(max-width:760px){
+ body>main{display:flex;flex-direction:column}
+ body>main>nav{flex:none}
+ body>main>section{flex:1 1 auto}
+}
+@media(min-width:440px) and (max-width:760px){
+ .prPanel body>main{display:grid;grid-template-columns:111px minmax(0,1fr)}
+ .prPanel main>nav{border-right:1px solid var(--line);padding:9px 5px}
+ .prPanel #steps{display:block;overflow:visible}
+ .prPanel #steps button{width:100%;padding:9px 5px;margin:3px 0;white-space:nowrap}
+ .prPanel nav>small{display:block;padding:0 5px 6px}
+}
+@media(max-height:640px) and (min-width:440px){
+ body>main>nav{padding-block:6px}
+ body>main>nav #steps button{padding-block:5px;margin-block:1px}
+ body>main>nav #stage{padding-top:6px;margin-top:6px}
+}
+#modal{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#box{min-height:0;min-width:0;display:flex;flex-direction:column;max-height:min(94vh,100%);box-sizing:border-box}
+#box>.row,#box>#error{flex:none}
+#box>#body{overflow:auto;min-height:0;overscroll-behavior:contain;padding-right:5px}
+#box>#bar{margin-top:9px}
+@media(max-width:650px){#modal{padding:6px}#box{padding:12px}#body label{margin-right:2px}}
+#accountGate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9999;background:#11151b;padding:18px;overflow:auto;box-sizing:border-box}
+#accountGate>div{width:100%;max-width:420px;margin:auto}
+#accountGate .brand{color:var(--mint);font-weight:700;letter-spacing:1.5px}
+#accountGate h2{font-size:20px;margin:16px 0 10px;line-height:1.35}
+#accountGate p{font-size:14px;line-height:1.65;color:#d0dbe4}
+#accountGate small{display:block;line-height:1.65;margin-top:14px}
+#accountGate .row{flex-wrap:wrap;margin-top:18px}
+</style>
+<div id="accountGate" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div>
+<div class="brand">◩　AI CUT DIRECTOR</div>
+<h2 id="accountTitle">正在检测本机 ChatGPT 登录…</h2>
+<p id="accountNote" role="status" aria-live="polite">正在连接本机 Codex。</p>
+<div class="row"><button class="primary" id="signIn" hidden>打开登录网页</button><button id="recheckLogin" hidden>重新检测</button></div>
+<small>请只在官方登录网页输入账号信息。扩展不会收集密码或验证码。</small>
+</div></div>
+<header><strong>◩　AI CUT</strong><b id="headerTitle">载入项目…</b><span id="ver" class="badge"></span><small id="pr" class="end"></small><button id="history">审核记录</button><a id="timeline" href="/timeline">多轨时间轴 ↗</a></header>
+<main><nav><small>制作进度</small><div id="steps"></div><div id="stage"><small id="progress"></small><button id="overview">查看本阶段清单 ↗</button></div></nav>
+<section><div class="row" id="head"><b id="heading"></b><small id="status"></small><button id="chatLogin" title="点击重新检测本机 Codex 登录" style="font-size:12px;padding:4px 8px;white-space:nowrap">检测 ChatGPT…</button><button id="sheet" class="end">查看审件</button><button id="linkPr">定位到 Pr</button></div>
+<small id="chatHelp" role="status" style="color:#ffb888" hidden></small><div id="preview"><div id="screen"><div id="early" hidden style="padding:6%;max-height:100%;overflow:auto;white-space:pre-wrap"></div><video id="v" controls playsinline preload="metadata"></video></div><div id="list"></div></div>
+<div id="delivery" hidden>
+<button id="finishCut" class="primary">确定终稿</button>
+<button id="finishLearn" style="display:block;margin-top:12px">确定终稿并AI学习</button>
+<label for="learnNote" style="display:block;margin-top:16px">终稿取舍说明（可选）</label>
+<textarea id="learnNote" rows="2" maxlength="400" style="width:100%;box-sizing:border-box" placeholder="例如，签约段改成近景是为了强调成交。留空由 Codex 根据证据推测。"></textarea>
+<small style="display:block;margin-top:12px;line-height:1.7;color:#aebdcb">选择确定终稿将自动清除 AI 剪辑过程中产生的未引用数据与素材，不影响该工程与原素材。<br><br>选择确定终稿并AI学习将先在本机解析工程。Codex 会收到脚本节选、相关转写、取舍说明、改动镜头的抽帧、轨道和效果统计。工程原件与完整音视频留在本机。学习结果保存至本机共享经验库，再按相同范围清理。学习失败不清理。</small>
+<div id="finishMsg" role="status" aria-live="polite" style="white-space:pre-wrap;line-height:1.6;margin-top:12px"></div></div>
+
+<div id="stageForm" hidden></div><div id="prPick">在 Premiere 时间轴单击一个素材</div><div id="capZone" hidden>
+<article><b>语音识别 · A1 原声</b><p>生成 SRT 并在当前序列建立字幕轨。再次识别会增加字幕轨。</p>
+<label><input type="checkbox" id="proof" checked> 参考已有字幕校正专名</label>
+<label><input type="checkbox" id="astraProof"> Astra 轻度校对专名与同音字</label><div class="row" style="flex-wrap:wrap"><button id="recognize" class="primary">自动识别并导入 SRT</button>
+<div id="captionStatus" hidden style="flex:1 1 156px;min-width:0;overflow-wrap:anywhere"><small id="captionStep" role="status"></small><progress id="captionBar" aria-label="字幕识别进度" style="width:100%;height:9px;accent-color:#83e8cb"></progress></div></div></article>
+<article><b>花字创作 · 透明 MOV</b>
+<textarea id="titleCopy" rows="2" maxlength="48" placeholder="花字文案，最多 48 字"></textarea>
+<textarea id="titleStyle" rows="2" maxlength="300" placeholder="风格需求，可留空按画面配色。支持科技蓝、黑金、简约白、红色、上方、下方、静态等"></textarea>
+<div id="titleRef"></div>
+<div class="row"><label>时长（秒）</label><input type="number" min="0.2" max="5" step=".04" value="3" style="width:68px" id="titleSeconds"><button class="primary" id="makeTitle">AI 生成</button></div>
+<p>预览确认后放入播放头对应的空闲上层轨道，最长 5 秒</p></article>
+<p id="capMsg" style="overflow-wrap:anywhere;color:#7ee6cc"></p></div>
+<div id="story"><div class="row"><b id="shot"></b><span id="time"></span><small class="end" id="count"></small><button id="prev">‹ 上一镜</button><button id="next">下一镜 ›</button><select id="mobile"></select></div>
+<div id="script"></div><div class="row"><label>候选素材 · 点击选择</label><button class="end" id="more">素材库</button></div><div id="cards"></div>
+<div class="bar" id="btns"><button id="view">预览</button><button id="use" class="primary">采用</button><button id="swap">替换</button><button id="upload">＋ 上传</button><input id="file" type="file" hidden accept="video/mp4,video/quicktime,video/webm,image/png,image/jpeg,image/webp,audio/wav,audio/mpeg,audio/mp4"><button id="ai">✦ AI 生成</button><small id="chosen" class="end"></small></div></div>
+<div class="row"><b>修改意见</b><small id="stamp"></small><button class="end" id="notes">反馈记录</button><button id="save">保存批注</button></div><textarea id="memo" rows="2" maxlength="2000" placeholder="写下具体修改意见，或填写希望生成的素材内容…"></textarea>
+<div id="footer" class="row"><span id="hint"></span><button id="back" class="end danger">退回修改</button><button id="approve" class="primary">确认下一步 →</button></div></section></main>
+<div id="modal" hidden><div id="box"><div class="row"><b id="title"></b><button id="close" class="end">关闭 ×</button></div><div id="body"></div><div id="error"></div><div id="bar" class="row"></div></div></div>
+<script>
+const embedded=window.parent!==window;
+let imeComposing=false,imeUntil=0,imeNative=false
+function imeField(t){return t?.matches?.('textarea,input[type=text],input:not([type]),input[type=search]')&&!t.disabled&&!t.readOnly}
+function imeEditing(){return imeNative||imeComposing||Date.now()<imeUntil||(document.hasFocus()&&imeField(document.activeElement))}
+if(embedded){
+ const nativeBtn=document.createElement('button')
+ nativeBtn.textContent='系统输入';nativeBtn.type='button';nativeBtn.hidden=true
+ nativeBtn.title='用 Windows 本地输入法编辑当前文字'
+ nativeBtn.style.cssText='position:fixed;z-index:2147483647;padding:4px 9px;font-size:12px;background:#83e7c6;color:#142424'
+ document.body.appendChild(nativeBtn)
+ let field=null
+ function position(){
+  if(!field||!field.isConnected||!document.hasFocus()||imeNative||imeComposing||field.id==='cutDuration'){nativeBtn.hidden=true;return}
+  let r=field.getBoundingClientRect()
+  if(!field.dataset.imeInset&&r.width>=135){field.dataset.imeInset='1';field.style.boxSizing='border-box';field.style.paddingRight='84px'}
+  nativeBtn.hidden=r.top<0||r.top+28>innerHeight||r.width<135||!field.contains(document.elementFromPoint(r.left+5,r.top+5))
+  nativeBtn.style.left=Math.max(1,Math.min(innerWidth-80,r.right-80))+'px'
+  nativeBtn.style.top=Math.max(0,Math.min(innerHeight-32,r.top+Math.max(0,Math.min(4,(r.height-28)/2))))+'px'
+ }
+ function syncIME(){
+  field=imeField(document.activeElement)?document.activeElement:null
+  window.parent.postMessage({directorText:!!field&&document.hasFocus()},'*');position()
+ }
+ document.addEventListener('focusin',syncIME)
+ document.addEventListener('focusout',()=>{imeComposing=false;setTimeout(syncIME,0)})
+ window.addEventListener('blur',()=>{imeComposing=false;window.parent.postMessage({directorText:false},'*');nativeBtn.hidden=true})
+ window.addEventListener('focus',()=>setTimeout(syncIME,0))
+ window.addEventListener('scroll',position,true);window.addEventListener('resize',position)
+ document.addEventListener('compositionstart',()=>{imeComposing=true;position()})
+ document.addEventListener('compositionend',()=>{imeComposing=false;imeUntil=Date.now()+120;position()})
+ nativeBtn.onmousedown=e=>e.preventDefault()
+ nativeBtn.onclick=async()=>{
+  let t=field;if(imeNative||!imeField(t)||!t.isConnected)return
+  let original=t.value
+  imeNative=true;position()
+  try{
+   let result=await api('/ime',{value:original,multi:t.tagName==='TEXTAREA',limit:t.maxLength})
+   if(typeof result.value==='string'&&t.isConnected&&t.value===original&&!t.disabled){
+    t.value=result.value;t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()
+   }
+  }catch(e){say(e.message)}
+  finally{imeNative=false;syncIME()}
+ }
+}
+
+if(embedded)document.documentElement.classList.add('prPanel')
+const $=id=>document.getElementById(id),v=$('v'),stages=['','分镜脚本','旁白制作',embedded?'补充素材':'素材审核','生成审看','视频粗剪','视觉包装','音乐音效','字幕花字','最终交付','Codex 生成素材','Codex 导演剪辑'],token='@@TOKEN@@';
+let picked=null,latest='',drafts=new Map(),uploadTarget=null;let s,i=0,chosen=null,candidates=[],freeze=null,dirty=false,work=false,phase=0,confirming=null;
+const fps=()=>s?.fps||25,nominal=()=>Math.round(fps()),fpsLabel=()=>Number(fps().toFixed(3))+' fps'
+const text=(id,t)=>$(id).textContent=t, say=t=>text('hint',t),tc=f=>[Math.floor(f/(60*nominal())),Math.floor(f/nominal())%60,Math.floor(f)%nominal()].map(n=>String(n).padStart(2,'0')).join(':'),clip=()=>s.clips[i],frame=()=>freeze??picked?.frame??Math.max(clip()?.a||0,Math.min((clip()?.b||1)-1,Math.floor((v.currentTime||0)*fps()+.0001)));
+function el(p,t,a,fn){let e=document.createElement(t);if(a!==null)e.textContent=a;if(fn)e.onclick=()=>run(fn);p.appendChild(e);return e}
+const clear=id=>{let e=$(id);e.textContent='';return e}
+async function responseJSON(r){
+ let data;try{data=await r.json()}catch(e){throw Error('服务返回异常（HTTP '+r.status+'），请点击重连并核对审核记录')}
+ if(r.status===401&&data.login){lockPanel();setTimeout(()=>checkLogin(),0)}
+ if(!r.ok)throw Object.assign(Error(data.error||'请求未完成，请重连'),{httpStatus:r.status});return data
+}
+let scope='',seenScope=false,lastScope='',lost=0
+async function observe(){
+ if(embedded)window.parent.postMessage('director-ready','*')
+ if(!loginReady)return
+ const a=await responseJSON(await fetch('/active',{cache:'no-store'}))
+ if(seenScope&&scope!==a.scope){
+  if(!a.scope&&++lost<3)return
+  if(studioDirty||pendingEdit||imeNative||dirty||$('memo').value.trim()){
+   say('当前序列已切换。有未保存的修改，请切回原序列保存，或点击重连放弃。')
+   return
+  }
+  location.reload();return
+ }
+ if(!seenScope){
+  seenScope=true;scope=a.scope;if(scope&&window.refreshQuota)await window.refreshQuota()
+  if(embedded&&!scope){window.parent.postMessage('director-ready','*');text('headerTitle',a.label);say(a.label);$('approve').disabled=true;return}
+  try{await load()}catch(e){seenScope=false;throw e}
+ }
+ lost=0
+}
+function strengthKey(n){return ({3:'match',5:'cut',6:'animation',8:'title',11:'director'})[n]}
+const levels={low:'轻度',medium:'中等',high:'高',xhigh:'超高',max:'Max'}
+const choices={}
+function strength(n=s?.phase){return choices[strengthKey(n)]||'low'}
+function effortUI(p,n){
+ const key=strengthKey(n)
+ if(!key){el(p,'small','GPT-6.3 Astra · 轻度');return}
+ const row=el(p,'div',null);row.className='row'
+ el(row,'small','GPT-6.3 Astra · 推理强度')
+ const menu=el(row,'select',null);menu.title='只对本环节生效，越高可能越慢、消耗越多'
+ for(const [id,label] of Object.entries(levels))el(menu,'option',label).value=id
+ try{choices[key]=sessionStorage.getItem('effort.'+key)||'low'}catch(_){}
+ menu.value=strength(n)
+ menu.onchange=()=>{choices[key]=menu.value;try{sessionStorage.setItem('effort.'+key,menu.value)}catch(_){}}
+}
+async function api(path,x,headers={}){
+ if(scope)headers['X-Scope']=scope
+
+ if(x&&((path==='/creative'&&['rough','speech','prompt','clip','conform','directorStart','directorRevise'].includes(x.op))||(path==='/studio'&&['search','supplement','cut','generate'].includes(x.op))||(path==='/motion'&&x.op==='render')))headers['X-Effort']=strength()
+
+ if(!x)return responseJSON(await fetch(path,{cache:'no-store',headers}))
+ const session=await responseJSON(await fetch('/session',{cache:'no-store',headers:{'X-Director':'panel'}}))
+ if(session.binding!=='@@BINDING@@')throw Error('当前项目已切换，请重连确认项目')
+ return responseJSON(await fetch(path,{method:'POST',mode:'same-origin',headers:{'X-Review':session.token,...headers},body:x instanceof File?x:JSON.stringify(x)}))
+}
+/* CHAT_LOGIN */
+async function run(fn){if(work||!loginReady)return;work=true;try{await fn()}catch(e){$('modal').hidden?say(e.message):text('error',e.message)}finally{work=false}}
+function openBox(title){v.pause();text('title',title);text('error','');$('modal').hidden=false;clear('bar');$('box').scrollTop=0;return clear('body')}
+function close(){if(studioResolve){studioResolve(false);studioResolve=null}clear('body');$('modal').hidden=true;confirming=null}
+$('close').onclick=close;window.onkeydown=e=>{if(imeNative||imeComposing||e.isComposing||e.keyCode===229||Date.now()<imeUntil)return;if(e.key==='Escape')close();if(s?.phase!==11&&e.ctrlKey&&e.key==='Enter'&&$('modal').hidden)$('save').click()};
+function preview(a){let b=openBox(a.name),m=el(b,a.kind==='image'?'img':a.kind,null);m.controls=true;m.src=a.url+(a.at?'#t='+a.at:'');m.onerror=()=>el(b,'p','当前环境无法解码，请在 Premiere 查看原片。');if(a.kind!=='image')m.play().catch(()=>{})}
+function mark(el,a){let m=window.document.createElement(a.kind==='image'?'img':'video');if(a.kind==='audio'){el.textContent='♫ ';return}m.muted=true;m.preload='metadata';m.src=a.url+(a.kind==='video'?'#t='+(a.at||.1):'');el.appendChild(m)}
+function showPhase(n){
+ let step=s.steps[n],b=openBox(stages[n]+'　'+(step?.version||'待开始'));if(!step){el(b,'p','前一阶段确认后，在此查看新审件。');return}
+ el(b,'p',step.note);let r=el(b,'div',null);r.className='row';
+ for(let a of step.files)el(r,'button',a.name,()=>preview(a));
+ for(let row of step.rows){let item=el(b,'article',null);for(let [k,val] of Object.entries(row)){if(!val)continue;let line=el(item,'div',null);el(line,'label',k);el(line,'span',val)}}
+ if(!step.rows.length)el(b,'p','正在制作，提交审件后即可审批。')
+}
+function pending(){let map=new Map();for(let x of s.events){if(x.ref){if(map.has(x.ref))map.get(x.ref).done=x.done}else map.set(x.id,x)}return Array.from(map.values()).reverse()}
+function showNotes(){let b=openBox('反馈与选材记录');for(let x of pending()){let a=el(b,'article',null);el(a,'button',tc(x.frame)+' '+x.clip,()=>{close();jump(s.clips.findIndex(c=>c.a<=x.frame&&c.b>x.frame),x.frame)});el(a,'span','　'+x.kind+' · '+x.version);el(a,'p',x.text);el(a,'button',x.done?'重新打开':'标为已处理',async()=>{await api('/note',{ref:x.id,done:!x.done});await load();showNotes()})}if(!b.children.length)el(b,'p','本机暂无记录')}
+function showHistory(){let b=openBox('项目审核记录');for(let x of [...s.history].reverse()){let a=el(b,'article',null);el(a,'b',x.version+' · '+({submit:'提交审核',revise:'退回修改',approve:'确认通过'}[x.action]||x.action));el(a,'p',x.note||'');el(a,'small',x.at)}}
+function card(p,a,k){let b=el(p,'button',null,()=>{chosen=a;cards()});b.className=chosen===a?'sel':'';mark(b,a);let t=el(b,'span',null);el(t,'label',k);el(t,'span',a.name);b.title=a.name+'  '+(a.at||0)+'s'}
+function cards(){if(s?.phase===7)return;
+ let p=clear('cards'),c=clip();if(!c)return;
+ for(let [j,a] of candidates.entries())card(p,a,a===c.item?'当前镜头':a.label==='本地补充'?'上传素材':a.shot===c.shot?'同镜候选 '+j:'备选 · '+a.shot)
+ for(let n of ['view','use','swap'])$(n).disabled=!chosen;
+ let pick=pending().find(x=>x.index===i&&x.kind==='采用'&&!x.done);text('chosen',pick?'已选 · '+pick.text.slice(0,25):'');if(!candidates.length)el(p,'small','请上传或选择素材库中的候选')
+}
+function setShot(j){
+ if(!s.clips.length){for(let n of ['view','use','swap'])$(n).disabled=true;return}
+ i=Math.max(0,Math.min(j,s.clips.length-1));let c=clip();$('mobile').value=i;
+ Array.from($('list').children).forEach((x,k)=>x.classList.toggle('on',k===i));let row=$('list').children[i];if(row)$('list').scrollTop=Math.max(0,row.offsetTop-$('list').offsetTop-80)
+ text('shot','镜头 '+String(i+1).padStart(3,'0')+'　'+c.name);text('time',s.hasVideo?tc(c.a)+' – '+tc(c.b):'时长待定');text('count',(i+1)+' / '+s.clips.length);text('script','脚本　'+(c.script||'待补充'))
+ let all=[c.item,...s.pool.filter(x=>x.shot===c.shot&&x.label==='本地补充'),...s.pool.filter(x=>x.shot===c.shot),...s.pool.filter(x=>x.kind==='video'&&x.label!=='当前剪辑').sort((a,b)=>Math.abs(parseInt(a.shot.slice(1))-parseInt(c.shot.slice(1)))-Math.abs(parseInt(b.shot.slice(1))-parseInt(c.shot.slice(1))))].filter(Boolean);
+ let seen=new Set();candidates=all.filter(a=>{let k=a.key+':'+a.at;if(seen.has(k))return false;seen.add(k);return true}).slice(0,Math.max(3,all.filter(a=>a.label==='本地补充').length+2))
+ chosen=candidates[0];cards();stamp()
+}
+function jump(j,f){if(embedded)return say('请直接在 Premiere 时间轴选择该镜头');if(j<0||j>=s.clips.length)return;if(freeze!==null&&j!==i){say('请先保存或清空当前镜头的意见');return}v.pause();setShot(j);if(!embedded&&s.hasVideo)v.currentTime=(f??clip().a)/fps()}
+function stamp(){if(s?.phase===7)return soundStamp();text('stamp',clip()?clip().shot+(s.hasVideo?' · '+tc(frame()):''):'阶段意见')}
+v.ontimeupdate=()=>{if(!s||!clip())return;let f=Math.floor(v.currentTime*fps()+.0001);if(freeze===null){let j=s.clips.findIndex(c=>c.a<=f&&f<c.b);if(j>=0&&j!==i)setShot(j)}stamp()}
+$('memo').onfocus=()=>v.pause();$('memo').oninput=()=>{freeze=$('memo').value?frame():null;stamp()}
+const productionOrder=@@ORDER@@
+function nextStage(n,rows){
+ return productionOrder.find(k=>k!==n&&!s.approved[k]&&(k!==4||(n===3?rows.length:s.steps[3]?.rows.some(r=>r.处理==='生成'))))
+}
+function build(){
+ text('headerTitle',s.project);text('ver',s.version.split('_').pop());text('heading',stages[s.phase]);text('status',({review:'等待审核',draft:'制作中 · 可退回或确认',done:'已完成'})[s.status])
+ let nav=clear('steps'),total=0
+ for(let n of productionOrder){if(n===4&&s.phase!==4&&!s.steps[4]&&!s.steps[3]?.rows.some(r=>r.处理==='生成'))continue;
+ total++;let b=el(nav,'button',null,()=>embedded?switchStage(n):showPhase(n));let passed=!!s.approved[n];el(b,'i',passed?'✓':n===s.phase?'●':'○');el(b,'span',stages[n]);b.className=n===s.phase?'now':passed?'passed':''}
+ if(embedded){
+  const entry=el(nav,'button',null,()=>switchStage(10))
+  entry.id='codexMedia';el(entry,'span','Codex 生成素材');entry.className=s.phase===10?'now':''
+  const match=Array.from(nav.children).find(b=>b.textContent.includes('补充素材'))
+  if(match)match.after(entry)
+  const buttons=Array.from(nav.children)
+  const home=el(nav,'button',null,()=>switchStage(11));home.id='directorHome'
+  el(home,'span','Codex 导演');home.className=s.phase===11?'now':''
+  nav.prepend(home)
+  if(s.directorMode==='first')for(const b of buttons){b.disabled=true;b.title='导演粗剪写入序列后解锁'}
+  if(s.directorMode==='manual'){home.disabled=true;home.title='本工程已永久退出导演模式';home.firstChild.textContent='人工精修'}
+  $('history').disabled=s.directorMode==='first'
+  for(const [label,id] of [['脚本与素材',1],['剪辑与后期',5],['交付',9]]){
+   const first=buttons.find(b=>b.querySelector('span').textContent===stages[id])
+   if(first){const tag=el(nav,'small',label);tag.className='navGroup';first.before(tag)}
+  }
+  document.querySelector('main>nav>small').textContent='工作台'
+  for(const b of buttons)if(b.querySelector('span').textContent===stages[s.actual]){
+   b.classList.add('actual');b.title='当前审批阶段'
+  }
+ }
+ if(nav.querySelector('.now'))nav.scrollLeft=nav.querySelector('.now').offsetLeft-70
+ text('progress',Object.keys(s.approved).length+' / '+total+' 个阶段已确认')
+ $('approve').disabled=$('back').disabled=!['review','draft'].includes(s.status);text('approve',s.phase===9?'确认交付':'确认下一步 →')
+ text('notes','反馈记录 '+pending().length);$('timeline').hidden=!s.hasVideo;$('linkPr').disabled=!s.connected||!s.hasVideo; text('pr',s.connected?'● Pr 已连接':'Pr 未连接')
+ $('v').hidden=!s.hasVideo;$('early').hidden=s.hasVideo;
+ if(!s.hasVideo){let r=clear('early');el(r,'b',stages[s.phase]);el(r,'p',s.steps[s.phase]?.note||'');for(let a of s.steps[s.phase]?.files||[])el(r,'button','预览 · '+a.name,()=>preview(a))}
+ else if(s.review!==s.version)text('status',$('status').textContent+' · 参考视频 '+s.review.split('_').pop()+'，本阶段请查看审件')
+ for(let n of ['ai','prev','next','save','upload','more'])$(n).disabled=!s.clips.length
+ let list=clear('list'),select=clear('mobile')
+ s.clips.forEach((c,j)=>{let a=el(list,'button',null,()=>jump(j));let img=el(a,'img',null);img.loading='lazy';if(c.img)img.src=c.img;else img.hidden=true;let t=el(a,'span',null);el(t,'em',c.shot);el(t,'span',c.name.slice(c.shot.length));el(a,'small',s.hasVideo?tc(c.a):'');el(select,'option',c.name).value=j})
+ setShot(i)
+}
+async function load(advance=false){let obj=await api('/flow');if(advance===true&&embedded){phase=obj.phase;notesByPage.delete(s.phase);$('memo').value=notesByPage.get(phase)||'';picked=null;latest=''}let initial=!s;s=obj;s.actual=s.phase;if(embedded){if(s.directorMode==='first')phase=11
+ else if(s.directorMode==='manual'&&(!phase||phase===11))phase=s.actual
+ else phase=phase||11
+ s.phase=phase}if(!embedded&&initial&&s.hasVideo){v.poster=s.clips[0]?.img||'';v.src='/review.mp4'+(scope?'?'+scope:'')}build();await audioInit();$('capZone').hidden=s.phase!==8;$('story').hidden=s.phase===8;if(embedded){panelPage();await studioPage()}if(initial)await api('/decision',{action:'check',version:s.version,embedded})}
+$('recognize').onclick=()=>run(async()=>{
+ const button=$('recognize'),box=$('captionStatus'),bar=$('captionBar'),origin=scope
+ let timer,busy=false,done=false,start=Date.now(),stage='准备识别'
+ const draw=()=>{if(scope===origin)text('captionStep',stage+' · '+Math.floor((Date.now()-start)/1000)+' 秒')}
+ button.disabled=true;box.hidden=false;bar.hidden=false;bar.removeAttribute('value');draw()
+ try{
+  await saveFields()
+  if($('astraProof').checked)await authorizeAstra('low')
+  start=Date.now();stage='读取 A1 原声';draw()
+  text('capMsg','正在识别 A1，请勿切换序列…')
+  timer=setInterval(async()=>{
+   draw()
+   if(busy||done||origin!==scope)return
+   busy=true
+   try{
+    const p=await api('/caption-progress')
+    if(done||origin!==scope||!p.text)return
+    stage=p.text
+    if(Number.isFinite(p.percent)){bar.max=100;bar.value=p.percent;stage+=' · '+p.percent+'%'}
+    else bar.removeAttribute('value')
+    draw()
+   }catch(e){stage='等待服务返回进度'}finally{busy=false}
+  },600)
+  const r=await api('/direct',{op:'caption',version:s.version,proof:$('proof').checked,astraProof:$('astraProof').checked})
+  done=true;clearInterval(timer)
+  if(origin!==scope)return
+  stage='SRT 已导入';bar.max=100;bar.value=100;draw()
+  text('capMsg',r.message);say(r.message)
+  try{await load()}catch(e){text('capMsg','SRT 已导入，面板刷新失败 · '+e.message)}
+ }catch(e){bar.hidden=true;stage='未完成 · '+e.message;draw();text('capMsg',e.message)}
+ finally{done=true;clearInterval(timer);button.disabled=false;if(origin!==scope)box.hidden=true}
+})
+let pendingEdit=null,notesByPage=new Map(),pageScroll=new Map()
+const editKeys={1:['原句','画面动作','景别','素材要求','剪点转场','动效花字','声音'],2:['台词','读音说明'],3:['用途','理由与预览'],4:['选用意见'],5:['备注'],6:['效果','参数'],8:['字幕']}
+async function saveFields(){
+ if(!pendingEdit)return
+ let p=pendingEdit
+ await api('/panel-edit',p)
+ Object.assign(s.steps[p.phase].rows[p.row],p.fields)
+ if(pendingEdit===p)pendingEdit=null
+ say('已保存编辑')
+}
+async function switchStage(n){
+ if(s.directorMode==='first'&&n!==11)throw Error('请先在 Codex 导演完成原片粗剪')
+ if(s.directorMode==='manual'&&n===11)throw Error('本工程已进入人工精修')
+ if(soundBusy||studioBusy)return say('正在处理，请稍候')
+ await studioFlush();await saveFields()
+ const a=$('listen');if(a)a.pause()
+ pageScroll.set(s.phase,document.querySelector('section').scrollTop);notesByPage.set(s.phase,$('memo').value);$('memo').value=notesByPage.get(n)||'';drafts.clear()
+ picked=null;freeze=null;latest='';phase=n;say('')
+ await load();document.querySelector('section').scrollTop=pageScroll.get(n)||0;window.scrollTo(0,0)
+}
+function panelPage(){
+ let n=s.phase,last=n===9,media=[3,4,5].includes(n)
+ $('capZone').hidden=![6,8].includes(n);$('capZone').firstElementChild.hidden=n!==8
+ $('story').hidden=!media;$('prPick').hidden=!media
+ $('delivery').hidden=!last;$('status').hidden=last
+ $('memo').hidden=$('memo').previousElementSibling.hidden=last||n===7
+ $('footer').hidden=last;$('approve').hidden=s.actual!==n||last
+ $('memo').placeholder=n===7?'填写音乐、节奏、音量或音效修改意见…':'填写修改意见…'
+ text('status',s.actual===n?'当前阶段':'编辑中')
+ if(last){if($('learnNote').dataset.scope!==scope){$('learnNote').value='';$('learnNote').dataset.scope=scope}text('heading','最终交付');$('finishCut').disabled=$('finishLearn').disabled=s.actual!==9;text('finishMsg',s.actual!==9?'请先确认「'+stages[s.actual]+'」及后续阶段':s.status==='done'?'终稿已确认':'');if(s.actual!==9)el($('finishMsg'),'button','前往'+stages[s.actual],()=>switchStage(s.actual))}
+ let form=clear('stageForm'),rows=s.steps[n]?.rows||[]
+ form.hidden=last||!editKeys[n]||!rows.length
+ if(form.hidden||[1,2,3,5,6].includes(n))return
+ let select=el(form,'select',null),fields=el(form,'div',null)
+ rows.forEach((r,j)=>{let title=[r.镜号,r.开始秒!=null?r.开始秒+'s':'',r.原句||r.台词||r.用途||r.效果||r.字幕||r.轨道||r.资产号].filter(Boolean).join(' · ');el(select,'option',title.slice(0,52)).value=j})
+ function show(j){
+  fields.textContent='';let r=rows[j];select.value=j
+  for(let k of editKeys[n]){
+   let l=el(fields,'label',k),a=el(l,'textarea',null);a.rows=2;a.maxLength=1500;a.value=r[k]||''
+   a.oninput=()=>{if(!pendingEdit)pendingEdit={version:s.version,phase:n,row:j,fields:{}};pendingEdit.fields[k]=a.value;say('待保存')}
+  }
+  if(n===2){let file=s.pool.find(a=>a.label==='旁白试听'&&a.shot===r.镜号);if(file){let a=el(fields,'audio',null);a.controls=true;a.src=file.url+'#t='+r.开始秒+','+r.结束秒}}
+  let btn=el(fields,'button','保存编辑',saveFields);btn.className='primary'
+ }
+ select.onchange=()=>run(async()=>{let j=+select.value;await saveFields();show(j)})
+ show(0)
+}
+function finishProject(learn){return run(async()=>{
+ let timer,waiting=false,done=false
+ $('finishCut').disabled=$('finishLearn').disabled=$('learnNote').disabled=true
+ try{
+  text('finishMsg','正在核对工程、全部序列和代理引用…')
+  let req={version:s.version,revision:s.events.length,learn}
+  if(learn)Object.assign(req,{learnMode:'deep-v2',note:$('learnNote').value.trim()})
+  let p=await api('/finish',{...req,op:'preview'})
+  const notice=learn?'请确认工程已保存。将使用本机 ChatGPT 账号额度。Codex 会收到改动片段的前后抽帧、脚本节选、相关转写、选镜理由、取舍说明、轨道与可读效果统计。画面可能包含人物和品牌。可复用的方法供本机 Premiere 和 Codex 共用。学习失败不清理。\n':''
+  if(!await studioConfirm(notice+'确定「'+p.sequence+'」为终稿？将清理 '+p.count+' 个未引用的生成文件（'+p.mb+' MB），保留原素材、工程及已引用媒体。此操作不会导出视频。')){text('finishMsg','已取消，未清理');return}
+  text('finishMsg',learn?'正在解析保存的工程与当前序列…':'正在复核引用并清理…')
+  const start=Date.now()
+  if(learn)timer=setInterval(async()=>{
+   if(waiting||done)return
+   waiting=true
+   try{
+    const state=await api('/studio-progress')
+    if(!done&&state.text)text('finishMsg',state.text+' · 已用 '+Math.floor((Date.now()-start)/1000)+' 秒')
+   }catch(e){}finally{waiting=false}
+  },1400)
+  let result=await api('/finish',{...req,op:'confirm',token:p.token,shareEvidence:learn})
+  done=true;clearInterval(timer);$('learnNote').value=''
+  await load();text('finishMsg',result.message)
+ }catch(e){text('finishMsg',e.message)}finally{done=true;clearInterval(timer);$('learnNote').disabled=false;$('finishCut').disabled=$('finishLearn').disabled=s.actual!==9}
+})}
+$('finishCut').onclick=()=>finishProject(false)
+$('finishLearn').onclick=()=>finishProject(true)
+function reset(){drafts.delete(i);freeze=null;$('memo').value='';dirty=false}
+async function record(kind){if(!clip())throw Error('请先选择镜头');let x={version:s.version,index:i,frame:frame(),target:picked,kind,text:$('memo').value,key:chosen?.key,at:chosen?.at||0};if(embedded&&['采用','替换'].includes(kind)&&chosen!==clip().item){
+ if(picked?.track!=='V1')throw Error('请先在 V1 单选要替换的镜头')
+ x.kind='替换'
+ say('正在按镜头长度准备替换素材…');let job=await api('/direct',{...x,op:'replace'});reset();await load();say(job.message);return}
+ await api('/record',x);reset();await load();say(kind==='AI生成'?'已登记生成需求，待审核方案，未调用生成服务':kind==='替换'?'已登记替换，退回修改后制作新版':kind==='采用'?'已记录采用，下一版按选材记录制作':'已保存修改意见')}
+function decision(action){
+ if(work||soundBusy)return say('当前任务正在执行，请完成后再审核')
+ let back=action==='revise',note=$('memo').value.trim()
+ let b=openBox(back?'退回修改':'确认本阶段'),rev=s.version,rows=s.steps[s.phase].rows.filter(x=>x.处理==='生成'),checks=[];
+ el(b,'p',rev+' · '+stages[s.phase]+'\n'+(back?'保留本版并建立同阶段返修草稿。':s.phase===9?'本次确认将完成项目交付。':'本次确认会锁定当前版本，进入「'+stages[nextStage(s.phase,rows)]+'」制作阶段。')+'\n'+note)
+ let completion=null
+ if(embedded&&!back&&[7,8].includes(s.phase)&&s.status==='draft'){
+  completion=el(b,'select',null);completion.id='completionMode';completion.style.cssText='display:block;width:100%;padding:8px;margin:10px 0'
+  for(const [k,label] of [['','按工作台制作记录确认'],['manual','已人工完成'],['skip','跳过本阶段']])el(completion,'option',label).value=k
+  el(b,'small','人工完成和跳过只记录本次选择，保留现有轨道，不生成素材。')
+ }
+ if(!back&&s.phase===3)for(let r of rows){let a=el(b,'article',null),check=el(a,'input',null);check.type='checkbox';checks.push(check);el(a,'span','批准 '+r.资产号+'　'+r.生成方案+'　'+r.服务与外传+'　费用上限 '+r.费用上限)}
+ let reason;if(back){reason=el(b,'textarea',null);reason.value=note;reason.placeholder='请填写退回原因';reason.rows=3}
+ let btn=el($('bar'),'button',back?'确认退回':'确认通过',async()=>{if(back){note=reason.value.trim();if(!note)throw Error('请填写退回原因')}if(checks.some(a=>!a.checked))throw Error('请逐项核对生成授权');btn.disabled=true;try{let out=await api('/decision',{version:rev,revision:s.events.length,action,disposition:completion?.value||'',text:note,confirmed:rev+'/'+action,assets:rows.map(x=>x.资产号)});close();reset();await load(true);document.querySelector('section').scrollTop=0;say('已更新至 '+out.version)}finally{btn.disabled=false}});btn.className=back?'danger':'primary'
+}
+$('mobile').onchange=e=>jump(+e.target.value);$('next').onclick=()=>jump(i+1);$('prev').onclick=()=>jump(i-1)
+$('sheet').onclick=$('overview').onclick=()=>showPhase(s.phase);$('history').onclick=showHistory;$('notes').onclick=showNotes
+$('approve').onclick=async()=>{try{await studioFlush();await saveFields();decision('approve')}catch(e){say(e.message)}};$('back').onclick=()=>decision('revise')
+$('save').onclick=()=>run(()=>s.phase===7?soundNote():record('修改'));$('use').onclick=()=>run(()=>record('采用'));$('view').onclick=()=>preview(chosen)
+$('swap').onclick=()=>{if(chosen===clip().item)return $('more').click();run(()=>record('替换'))}
+$('ai').onclick=()=>{let b=openBox('AI 生成 · '+clip().name);el(b,'p','请描述本地素材缺口、画面与动作。提交后登记待审核需求，不会自动外传、扣费或生成。');let t=el(b,'textarea',$('memo').value);t.rows=4;t.maxLength=1900;el($('bar'),'button','提交生成需求',async()=>{if(!t.value.trim())throw Error('请填写生成需求');$('memo').value=t.value;await record('AI生成');close()}).className='primary'}
+$('more').onclick=()=>{let b=openBox('选择候选素材'),q=el(b,'input',null);q.placeholder='输入文件名或镜号';q.style.cssText='width:100%;padding:9px;margin-top:12px';let box=el(b,'div',null);function filter(){box.textContent='';for(let a of s.pool.filter(x=>(x.shot+x.name+x.label).toLowerCase().includes(q.value.toLowerCase()))){let r=el(box,'article',null);r.className='row';el(r,'span',a.shot+' · '+a.name+'　'+a.at+'s');el(r,'button','预览',()=>preview(a)).className='end';el(r,'button','选为候选',()=>{candidates.splice(1,0,a);chosen=a;cards();close()})}}q.oninput=filter;filter()}
+$('upload').onclick=()=>{uploadTarget={i,version:s.version,picked};$('file').click()};$('file').onchange=()=>run(async()=>{let f=$('file').files[0];if(!f)return;if(uploadTarget.i!==i||uploadTarget.version!==s.version||uploadTarget.picked?.id!==picked?.id)throw Error('选择已改变，请重新上传');v.pause();say('正在复制到本机…');let r=await api('/upload',f,{'X-Version':s.version.split('_').pop(),'X-Name':encodeURIComponent(f.name),'X-Clip':i});$('file').value='';await load();chosen=candidates.find(x=>x.name===r.text)||chosen;cards();say('已上传到项目，选择采用或替换')})
+$('linkPr').onclick=()=>run(async()=>{v.pause();let result=await api('/seek',{time:frame()/fps()});say('Premiere 已定位 '+tc(Math.round(+result.position*fps())))})
+
+function followPr(){
+ if(!loginReady)return
+ if(imeEditing())return
+ if(s?.phase===7){followSound();return}
+ if(embedded&&s?.phase===11)return
+ if(embedded&&productionPages.includes(s?.phase)){studioFollow();return}
+ if(embedded&&[8,9].includes(s?.phase))return
+ if(!embedded||!s||!s.hasVideo||work||pendingEdit||!$('modal').hidden)return
+ let parts=latest.split('|'),[track,a,b,pos,label,seq,id]=parts;a=Number(a);b=Number(b);pos=Number(pos)
+ let name=decodeURIComponent(label||''),sequence=decodeURIComponent(seq||'')
+ let j=track==='V1'?s.clips.findIndex(c=>c.a===a&&c.b===b):s.clips.findIndex(c=>c.a<=pos&&pos<c.b)
+ let ok=parts.length===7&&j>=0
+ for(let n of ['ai','save','upload','use','swap','more'])$(n).disabled=!ok||(!chosen&&['use','swap'].includes(n))
+ if(!ok){picked=null;text('prPick',parts.length===7?'序列或剪点与绑定版本不符，请核对版本':latest||'在时间轴单击片段');return}
+ let changed=picked?.id!==id||i!==j
+ if(changed){
+ if(picked)drafts.set(i,$('memo').value)
+ freeze=null;$('memo').value=drafts.get(j)||''
+ }
+ picked={track,a,b,frame:pos,name,sequence,id}
+ if(changed){setShot(j);if($('memo').value)freeze=pos
+ let sel=$('stageForm').querySelector('select'),rows=s.steps[s.phase]?.rows||[]
+ let ix=rows.findIndex(r=>r.镜号===clip()?.shot&&(r.开始秒==null||Math.round(Number(r.开始秒)*fps())===a))
+ if(sel&&ix>=0&&ix!==+sel.value){sel.value=ix;sel.onchange()}
+ }
+ text('swap',track==='V1'?'替换到当前序列':'登记替换');text('prPick',track+'  ·  '+name+'　'+tc(a)+' – '+tc(b)+(track==='V1'?'':'　对应下方主画面'))
+ stamp()
+}
+if(embedded){
+ window.addEventListener('message',e=>{if(e.source===window.parent&&typeof e.data?.result==='string'){say(e.data.result);return}if(e.source===window.parent&&typeof e.data?.pick==='string'){latest=e.data.pick;followPr()}})
+ setInterval(followPr,350)
+}
+if(embedded){
+ const strip=el(document.body,'div',null)
+ document.querySelector('header').after(strip)
+ strip.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 10px;background:#14252a;font-size:12px;flex:none'
+ const caption=el(strip,'span','Codex · 正在读取工程用量')
+ caption.style.flex='1'
+ const manage=el(strip,'button','额度管理')
+ manage.style.cssText='font-size:12px;padding:3px 7px'
+ const shade=el(document.body,'div',null)
+ shade.style.cssText='position:fixed;inset:0;z-index:9998;background:#05090bcc;display:none;align-items:center;justify-content:center;padding:14px'
+ const box=el(shade,'div',null)
+ box.style.cssText='background:#19212a;border:1px solid #45616b;border-radius:12px;padding:18px;max-width:440px;max-height:95%;overflow:auto'
+ box.setAttribute('role','alertdialog')
+ let last=null,pending=false,shown='',bound=''
+ const paidLabels=new Set(['开始导演剪辑','按需 AI 复核一次','按意见返修画面','从断点续作','AI 检索并自动铺排','Codex 生成图片','Codex 生成视频','Codex 生成音频','开始 AI 剪辑','按时长调整','预览智能剪辑方案','AI 生成','生成预览','重新生成','自动选配到当前序列','情绪曲线配乐','Codex 生成候选','确定终稿并AI学习','更换脚本','＋ 上传脚本'])
+ function guard(){
+  for(const b of document.querySelectorAll('button')){
+   const off=!!last?.paused&&(paidLabels.has(b.textContent.trim())||['genFx','genMusic','generateSound'].includes(b.id)||(b.id==='recognize'&&$('astraProof').checked)||(b.textContent==='分析当前序列口播'&&b.closest('article')?.querySelector('input[type=checkbox]')?.checked))
+   if(off&&!b.hasAttribute('data-quota')){
+    b.dataset.quota=b.title;b.title='请在额度管理中重新开启 Codex';b.setAttribute('aria-disabled','true');b.setAttribute('inert','')
+   }else if(!off&&b.hasAttribute('data-quota')){
+    b.title=b.dataset.quota;delete b.dataset.quota;b.removeAttribute('aria-disabled');b.removeAttribute('inert')
+   }
+  }
+ }
+ el(document.head,'style','button[data-quota]{opacity:.38!important;pointer-events:none!important}')
+ new MutationObserver(()=>{if(last?.paused)guard()}).observe(document.body,{childList:true,subtree:true})
+ document.addEventListener('change',guard)
+ document.addEventListener('click',e=>{if(e.target.closest?.('button[data-quota]')){e.preventDefault();e.stopImmediatePropagation()}},true)
+ function paint(q){
+  if(last&&last.day!==q.day){shade.style.display='none';shown=''}
+  last=q
+  guard()
+  const round=+(q.total-q.base).toFixed(4)
+  const estimate=q.total?q.total+'%':q.calls||q.account!=null?'暂无可见增量':'暂无调用'
+  caption.textContent='Codex · 今日工程估算 '+estimate+(q.calls?' · '+q.calls+' 次':'')+(q.base?' · 本轮 '+(round?round+'%':'暂无增量'):'')+(q.paused?' · 已暂停':' · 8% 提醒 / 15% 暂停')
+  caption.style.color=q.paused?'#ffac92':round>8?'#ffd386':'#84eac8'
+  if(!q.notice)shown=''
+  if(q.notice&&shown!==q.notice+q.day)popup(q)
+ }
+ function popup(q){
+  shown=q.notice+q.day
+  shade.style.display='flex';box.textContent=''
+  el(box,'b',q.paused?'Codex 已暂停'+(q.reason&&q.reason!=='已暂停'?' · '+q.reason:''):q.notice?'本工程本轮用量超过 8%':'工程额度管理')
+  el(box,'p',caption.textContent)
+  el(box,'p','本机每日零点清零并恢复接入，不改变账号实际额度。同一工程各序列累计。按本扩展发起调用期间的账号主窗口用量变化估算，非官方工程账单。并行会话、取整及延迟可能导致偏差。独立 Codex 对话不受此开关控制。')
+  el(box,'p','本日已记录 '+(q.calls||0)+' 次调用，有令牌回报 '+(q.reported||0)+' 次'+(q.reported?'，输入与输出合计 '+q.tokens.toLocaleString()+' tokens（含缓存输入）':'')+'。无百分比增量不代表未消耗。结束后约 12 秒补采一次，相邻 45 秒内的批次合并估算，令牌数不直接折算额度。')
+  if(q.account!=null)el(box,'p','最近采样 · 账号窗口 '+(q.minutes||'?')+' 分钟，已用 '+q.account+'%')
+  if(q.paused)el(box,'p','重新开启后保留累计，重新计算下一轮 8% 和 15%。已中止的任务不会自动重跑。')
+  const row=el(box,'div',null);row.className='row'
+  function button(label,op){
+   const b=el(row,'button',label)
+   b.onclick=async()=>{
+    if(pending||scope!==bound)return
+    pending=true
+    try{
+     const updated=await api('/usage',{op,day:q.day,revision:last.revision})
+     shade.style.display='none';paint(updated)
+    }catch(e){el(box,'small',e.message);shown='';shade.style.display='none'}
+    finally{pending=false}
+   }
+  }
+  if(q.paused){button('保持暂停','ack');button('重新开启 Codex','resume')}
+  else{button('暂停 Codex 消耗','pause');button(q.notice?'知道了，继续':'关闭','ack')}
+ }
+ async function poll(){
+  if(!scope||!loginReady||pending)return
+  pending=true
+  try{bound=scope;const data=await api('/usage');if(bound===scope)paint(data)}
+  catch(e){caption.textContent='Codex · 工程用量暂不可用'}
+  finally{pending=false}
+ }
+ manage.onclick=()=>{if(last)popup(last);else poll()}
+ setInterval(poll,2500);window.refreshQuota=poll
+}
+run(load);setInterval(async()=>{if(!loginReady||work||!s||pendingEdit||studioDirty||imeEditing())return;try{let a=await api('/pulse');if(imeEditing())return;if(a.directorMode!==s.directorMode||a.version!==s.version||a.status!==s.status||a.count!==s.events.length){if(!$('modal').hidden||freeze!==null){say('其他窗口有更新，请刷新后再操作');return}await load();say('已同步最新记录')}if(embedded)window.parent.postMessage('director-ready','*');text('pr',a.connected?'● Pr 已连接':'Pr 未连接');$('linkPr').disabled=!a.connected||!s.hasVideo}catch(e){say('连接中断，请重新启动审片台并刷新')}} ,4000)
+</script></html>

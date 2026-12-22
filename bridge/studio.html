@@ -1,0 +1,68 @@
+<style>
+#studio[hidden],.prPanel #studio [hidden]{display:none!important}
+#studio{display:grid;gap:12px;min-width:0;margin:4px 0 15px}
+#studio article{padding:13px;margin:0;min-width:0;background:#191e26;border:1px solid #323a45;border-radius:10px}
+#studio .row{margin:0 0 8px;align-items:center;gap:7px}
+#studio textarea,#studio select,#studio input{width:100%;min-width:0;border:1px solid #35414f;background:#10151b;border-radius:7px;color:#edf3f8;font:inherit;padding:9px}
+#studio textarea{display:block;margin:5px 0 11px;resize:vertical;min-height:52px}
+#studio label{display:block;color:#d1dce7;margin-top:8px;font-size:13px}
+#studio small{display:block;color:#a1b2c5;font-size:12px;overflow-wrap:anywhere;margin:4px 0 8px}
+#studio .msg{color:#83e4c8;white-space:pre-wrap;overflow-wrap:anywhere}
+#studio .stack{max-height:58vh;overflow:auto;display:grid;gap:10px}
+#studio .options{display:flex;gap:9px;overflow:auto;padding:6px 0}
+#studio .asset{min-width:136px;flex:1;border:1px solid #3c4956;border-radius:9px;padding:8px;max-width:245px}
+#studio .picked{border-color:var(--mint);background:#193633}
+#studio .asset video,#studio .asset img{height:115px;width:100%;object-fit:contain;display:block;background:#080a0e}
+#studio .asset small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#studio audio{display:block;width:100%;height:38px;margin:6px 0}
+#studio .row input{width:116px;flex:0 1 116px}
+#studio .line{border-top:1px solid #333e4c;padding:8px 0}
+#studio .line:first-child{border:0}
+#studio .hint{color:#80d9c1}
+#studio .pin{color:var(--mint);font-weight:bold;font-variant-numeric:tabular-nums}
+.prPanel.studioMode #prPick,.prPanel.studioMode #stageForm,.prPanel.studioMode #story,.prPanel.studioMode #capZone{display:none!important}
+.prPanel.studioMode #footer:has(#approve[hidden]){display:none!important}
+ 
+.prPanel #steps .navGroup{display:block;padding:11px 6px 3px;color:#8493a6;font-size:11px}
+.prPanel #steps button{gap:6px;font-size:13px}
+.prPanel #steps #codexMedia{justify-content:center;color:#bcd8ea}
+.prPanel #steps #codexMedia.now{color:var(--mint)}
+.prPanel #steps .actual:not(.now) i{border-color:#71cdb0;color:var(--mint)}
+.prPanel #steps #directorHome{font-weight:700;color:var(--mint);justify-content:center;border:1px solid #345f55}
+.prPanel #steps #directorHome.now{background:var(--mint);color:#082c23}
+.prPanel #studio,#studio>div,#directorDesk{grid-template-columns:minmax(0,1fr);min-width:0}
+#directorDesk{display:grid;gap:10px}
+#directorDesk .deskRow,#directorDesk .deskStep,#directorDesk .deskResume{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#directorDesk .deskResume{justify-content:space-between}
+#directorDesk .deskResume button,#directorDesk .deskStep button{font-size:12px;padding:4px 9px}
+#directorDesk .deskDraft{background:#152523;border-color:#305249}
+#directorDesk .deskRow select{flex:1 1 145px;padding:5px 8px;font-size:12px}
+#directorDesk b{font-size:14px;margin-right:auto}
+#directorDesk .deskStep i{font:600 12px Consolas;color:var(--mint)}
+#directorDesk .deskStep:not(:first-child){border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+#directorDesk .deskPair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));align-items:end;gap:0 9px}
+#directorDesk .deskPair .row{display:block;margin:0}
+#directorDesk label{color:#a8b9cb;font-size:12px}
+#directorDesk select,#directorDesk input{margin:4px 0 0!important;padding:7px!important;font-size:13px}
+#directorDesk #cutDuration{font:14px Consolas;height:37px}
+#directorDesk #cutDuration:disabled{opacity:.55}
+#directorDesk .deskGo{position:sticky;bottom:-10px;z-index:2;background:#141b21;border-top:1px solid #33434b;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:9px 6px}
+#directorDesk .deskGo small{flex:2 1 150px;margin:0}
+#directorDesk .deskGo button{flex:1 1 136px;padding:9px 5px}
+#directorDesk input,#directorDesk textarea,#directorDesk select{scroll-margin-bottom:95px}
+@media(min-width:440px) and (max-width:760px){
+ .prPanel body>main{grid-template-columns:125px minmax(0,1fr)}
+ .prPanel #steps button i{flex:none;width:17px;height:17px;font-size:10px;line-height:15px}
+ .prPanel #steps button{gap:4px;padding-inline:3px}
+}
+@media(max-width:509px){#directorDesk .deskGo small{display:none}}
+@media(max-height:340px){#directorDesk .deskGo{margin:12px -8px 0}}
+#directorDesk .deskDraft small{white-space:pre-wrap;margin:6px 0 0}
+#directorDesk .deskDraft button{margin-top:8px}
+@media(max-width:439px){.prPanel #steps .navGroup{display:none}.prPanel #steps #directorHome{width:auto;flex:none}}
+#directorDesk .manualHandoff{border-top:1px solid #404851;padding-top:12px}
+#directorDesk .manualHandoff button{width:100%;color:#ffcb93;border-color:#72593b}
+#directorDesk .deskGo{margin:12px -8px 0}
+#directorDesk .deskDraft button{margin-right:5px}
+#studio details summary{cursor:pointer;color:#8edfc7}
+</style><div id="studio" hidden></div>

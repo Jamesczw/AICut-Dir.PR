@@ -1,0 +1,86 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>html,body{background:#11151b;color:#eee;font:13px "Microsoft YaHei";height:100%;margin:0;overflow:hidden}iframe{display:block;width:100%;height:calc(100% - 30px);border:none}div{height:30px;display:flex;align-items:center;padding:0 8px;gap:10px}span{color:#83e7c6;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;flex:1}button{border:0;color:white;background:#303746;border-radius:4px;cursor:pointer}</style>
+<div><span id="state">正在连接 Premiere…</span><button id="boot" style="background:#72e2c0;color:#102725;font-weight:bold;padding:4px 12px;white-space:nowrap" title="双击启动本地服务并连接">▶ 启动</button><button title="重新载入工作台和当前序列，未保存的输入会丢失" onclick="reloadPanel()">重连</button></div><iframe title="AI Cut Director" id="panel" allow="autoplay; fullscreen"></iframe>
+<script>
+function selection(){
+ try{
+ var pr=app.project,s=pr.activeSequence;
+ if(!s)return "等待活动序列";
+ if(!pr.path)return "请保存工程";
+ var sel=s.getSelection(),t=s.getPlayerPosition().seconds;
+ if(sel.length!=1)return sel.length?"请单选一个片段":"在时间轴单击片段";
+ var x=sel[0],kind=x.mediaType=="Audio"?"A":"V",tracks=kind=="A"?s.audioTracks:s.videoTracks,track="";
+ for(var k=0;k<tracks.numTracks&&!track;k++){
+ var a=tracks[k].clips;
+ for(var j=0;j<a.numItems;j++)if(a[j].nodeId==x.nodeId){track=kind+(k+1);break;}
+ }
+ if(!track)return "正在读取轨道";
+ var fps=254016000000/Number(s.timebase),a0=Math.round(x.start.seconds*fps),b0=Math.round(x.end.seconds*fps),pos=Math.floor(t*fps+.0001);
+ return [track,a0,b0,pos>=a0&&pos<b0?pos:a0,encodeURIComponent(x.name),encodeURIComponent(s.name),x.nodeId].join("|");
+ }catch(e){return "等待时间轴选择";}
+}
+const site="http://127.0.0.1:18719";
+let editingText=false
+function textKeys(active){
+ editingText=active
+ const keys=[]
+ if(active){
+  for(let code of [8,9,13,27,32,33,34,35,36,37,38,39,40,46,186,187,188,189,190,191,192,219,220,221,222,229,...Array.from({length:43},(_,i)=>48+i)]){
+   if(code>57&&code<65)continue
+   keys.push({keyCode:code},{keyCode:code,shiftKey:true})
+  }
+  for(let code of [65,67,86,88,89,90])keys.push({keyCode:code,ctrlKey:true})
+ }
+ try{window.__adobe_cep__.registerKeyEventsInterest(active?JSON.stringify(keys):'')}catch(_){}
+}
+window.addEventListener('message',e=>{
+ if(e.origin===site&&e.source===panel.contentWindow&&typeof e.data?.directorText==='boolean')textKeys(e.data.directorText)
+})
+window.addEventListener('blur',()=>{if(document.activeElement!==panel)textKeys(false)})
+function follow(){
+ if(editingText&&document.hasFocus()){setTimeout(follow,220);return}
+ window.__adobe_cep__.evalScript("("+selection.toString()+")()",r=>{
+ document.getElementById("panel").contentWindow.postMessage({pick:r},site);
+ setTimeout(follow,160)
+ })
+}
+follow();
+function tick(){window.__adobe_cep__.evalScript("aiCutTick()",r=>{if(!busy)document.getElementById('state').innerText=r;setTimeout(tick,520)})}
+// The Premiere ExtendScript engine can survive closing the panel.
+function reloadPanel(){
+ textKeys(false)
+ const load=()=>{document.getElementById('panel').src='http://127.0.0.1:18719/panel'}
+ window.__adobe_cep__.evalScript('(function(){try{var f=new File(Folder.userData.fsName+"/Adobe/CEP/extensions/local.aicut.director/bridge.jsx");if(!f.exists)return "missing";$.evalFile(f);return typeof aiCutTick=="function"?"ready":"missing";}catch(ex){return "failed";}})()',state=>{
+  if(state!=='ready')document.getElementById('state').innerText='桥接更新未生效，请保存并重启 Premiere'
+  load()
+ })
+}
+const boot=document.getElementById('boot'),panel=document.getElementById('panel'),info=document.getElementById('state');
+let busy=false,timer=null,lastSeen=0;
+function finish(ok){
+ clearInterval(timer);busy=false;boot.disabled=false;
+ boot.textContent=ok?'✓ 已启动':'重试启动';
+ info.textContent=ok?'审片台已连接':'启动失败，请检查本机服务';
+}
+window.addEventListener('message',e=>{
+ if(e.origin!==site||e.source!==panel.contentWindow||e.data!=='director-ready')return;
+ lastSeen=Date.now();if(busy)finish(true);else boot.textContent='✓ 已启动'
+});
+setInterval(()=>{if(!busy&&lastSeen&&Date.now()-lastSeen>11000){lastSeen=0;boot.textContent='▶ 启动'}},3500);
+function startDesk(){
+ if(busy)return;
+ busy=true;boot.disabled=true;boot.textContent='启动中…';info.textContent='正在检查本地服务';
+ window.__adobe_cep__.evalScript('(function(){var f=new File(Folder.userData.fsName+"/Adobe/CEP/extensions/local.aicut.director/launch.vbs");return f.exists&&f.execute()?"started":"failed";})()',result=>{
+ if(!busy)return;
+ if(result!=='started'){finish(false);return}
+ let tries=0;
+ timer=setInterval(()=>{
+ if(++tries>10)return finish(false);
+ if(!lastSeen||Date.now()-lastSeen>6500)reloadPanel()
+ },1800)
+ })
+}
+boot.ondblclick=startDesk;
+boot.onkeydown=e=>{if(e.key==='Enter')startDesk()};
+reloadPanel();tick()
+setTimeout(()=>{if(!lastSeen&&!busy)startDesk()},2200)
+</script></html>

@@ -1,0 +1,41 @@
+<style>
+main{grid-template-columns:32% minmax(330px,1fr) minmax(330px,27%);height:max(482px,calc(100dvh - 397px))}
+#desk{background:#151a20;border-left:1px solid var(--line);display:flex;flex-direction:column;padding:16px;min-height:0;gap:12px}
+#desk button,#desk select{font-size:12px;padding:6px 9px}#desk textarea{display:block;resize:vertical;width:100%;padding:12px;min-height:70px;background:#0e1217;color:white;border:1px solid #43515e;font:14px/1.55 "Microsoft YaHei";border-radius:8px}
+#save{background:var(--mint);color:#122825;font-weight:bold}#notes{overflow:auto;flex:1;min-height:85px}#notes section{background:#222933;border-radius:9px;padding:10px;margin-bottom:9px}#notes p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:8px 0}#notes section.done{opacity:.6}#scenes button{grid-template-columns:33px 33px minmax(86px,1fr) minmax(56px,1fr) 69px;padding:5px 10px;gap:7px;font-size:13px}#scenes .time{font-size:12px}#counts{color:#ffbb82}#hint{min-height:17px;color:#99cfcb}.pin{position:absolute;top:1px;background:#ffae65;color:#152029;z-index:4;border-radius:8px;font-size:11px;padding:1px 5px}
+@media(max-width:1140px){#scenes small{display:none}#scenes button{grid-template-columns:32px 34px 1fr 70px}main{grid-template-columns:29% 1fr 316px}#desk{padding:10px}#heading{font-size:16px}}
+@media(max-width:940px){main{display:grid;grid-template-columns:42% 58%;height:auto;grid-template-rows:55vh 420px}#desk{grid-column:1/3}#scenes button{grid-template-columns:34px 36px 1fr}}
+</style>
+<aside id="desk"><div class="row"><b>审片意见</b><small id="counts"></small><button id="export" class="end">导出记录 ↓</button></div>
+<div class="row"><em id="stamp" class="time"></em><select id="kind" class="end"><option>修改</option><option>补素材</option><option>字幕</option><option>声音</option><option>通过此镜</option><option>退回</option></select></div>
+<textarea id="memo" maxlength="2000" placeholder="在当前帧写下意见，Ctrl + Enter 保存"></textarea>
+<div class="row"><button id="sendPr">定位到 Pr</button><small id="pr"></small><button class="end" id="save">保存批注</button></div>
+<small id="hint">记录保存在本机，逐镜通过不会自动批准整版</small>
+<div class="row"><b>反馈记录</b><select id="filter" class="end"><option>全部</option><option>待处理</option><option>已处理</option><option>当前镜头</option></select></div>
+<div id="notes"></div></aside>
+<!--script-->
+<script>
+let items=[],locked=null,lastClip=-1;
+const say=s=>$('hint').textContent=s, frame=()=>Math.min(Math.round(v.currentTime*25),Math.round(D*25)-1);
+function stamp(){let n=locked??frame();$('stamp').textContent=C.find(c=>c.start<=n/25&&c.end>n/25)?.id+'  '+tc(n/25);if(idx!==lastClip){lastClip=idx;if($('filter').selectedIndex===3)show()}}
+v.addEventListener('timeupdate',stamp);v.addEventListener('seeked',stamp);
+$('memo').onfocus=()=>{v.pause();locked??=frame();stamp()};
+$('memo').oninput=()=>{if(!$('memo').value)locked=null;else locked??=frame();stamp()};
+$('memo').onblur=()=>{if(!$('memo').value)locked=null};
+async function api(path,x){let r=await fetch(path,x?{method:'POST',headers:{'Content-Type':'application/json','X-Review':'@@TOKEN@@'},body:JSON.stringify(x)}:{});if(!r.ok)throw Error('请求失败，请检查面板与本地服务');return r.json()}
+function pins(){tr.querySelectorAll('.pin').forEach(e=>e.remove());items.forEach((x,i)=>{if(x.done)return;let b=document.createElement('button');b.className='pin';b.textContent=i+1;b.style.left=x.frame/25/D*100+'%';b.title=x.text;b.onclick=e=>{e.stopPropagation();v.pause();go(x.frame/25)};tr.append(b)})}
+const redraw=draw;draw=()=>{redraw();pins()};window.onresize=draw;
+function show(){
+ let box=$('notes'),k=$('filter').selectedIndex;box.replaceChildren();$('counts').textContent=items.filter(x=>!x.done).length+' 待处理';
+ for(let x of [...items].reverse()){
+ if(k===1&&x.done||k===2&&!x.done||k===3&&!(C[idx].start<=x.frame/25&&C[idx].end>x.frame/25))continue;
+ let a=document.createElement('section');a.innerHTML='<div class="row"><button></button><small></small><button class="end"></button></div><p></p><small></small>';let [b,z]=a.querySelectorAll('button');b.textContent=tc(x.frame/25);b.onclick=()=>{v.pause();go(x.frame/25)};a.querySelector('small').textContent=x.kind;a.querySelector('p').textContent=x.text;a.lastChild.textContent=x.clip+' · '+x.at;z.textContent=x.done?'重新打开':'标为已处理';if(x.done)a.className='done';z.onclick=async()=>{try{await api('/note',{ref:x.id,done:!x.done});await refresh()}catch(e){say(e.message)}};box.append(a)}
+ if(!box.children.length){let t=document.createElement('small');t.textContent=items.length?'这里没有匹配的记录':'暂无意见。点击镜头或时间轴，定位后添加批注。';box.append(t)}pins()
+}
+async function refresh(){let r=await api('/state'),m=new Map();for(let x of r.notes){if(x.ref){if(m.has(x.ref))m.get(x.ref).done=x.done}else{m.set(x.id,x);x.done=x.kind==='通过此镜'}}items=[...m.values()];$('pr').textContent=r.panel.connected?'面板在线':'未连接';show()}
+$('save').onclick=async()=>{let text=$('memo').value.trim(),kind=$('kind').value;if(!text&&kind!=='通过此镜')return say('请填写具体意见');$('save').disabled=true;try{await api('/note',{frame:locked??frame(),text:text||kind,kind});$('memo').value='';locked=null;stamp();await refresh();say('已保存到本地反馈记录')}catch(e){say(e.message)}finally{$('save').disabled=false}};
+$('memo').onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter')$('save').click()};
+$('sendPr').onclick=async()=>{v.pause();try{let x=await api('/seek',{time:(locked??frame())/25});say('Premiere 已定位到 '+tc(+x.position))}catch(e){say('请在 Premiere 打开对应的 Director.prproj 和扩展面板')}};
+$('filter').onchange=show;$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items.map(x=>({...x,timecode:tc(x.frame/25)})),null,2)],{type:'application/json'}));a.download='审片意见.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+stamp();refresh().catch(e=>say(e.message));window.addEventListener('focus',()=>refresh().catch(e=>say(e.message)))
+</script>

@@ -1,0 +1,36 @@
+<style>
+.audioMode #story,.audioMode #prPick,.audioMode #list{display:none!important}.audioMode:not(.prPanel) #preview{display:block;height:32vh}
+#soundZone{margin:10px 0 14px;display:grid;gap:10px}#soundZone[hidden]{display:none}
+#soundZone article{background:#181e26;border:1px solid #323d49;border-radius:10px;padding:12px;min-width:0}
+#soundZone button{font-size:12px;padding:6px 10px}
+#soundZone select,#soundZone input{font:inherit;width:100%;padding:7px;border-radius:6px;margin:6px 0;background:#111720;border:1px solid #34404c;color:white}
+#soundZone .on{color:#86edcc;background:#1b413a;border-color:#378571}
+#soundZone audio{height:35px;width:100%}#soundZone canvas{display:block;width:100%;height:50px;margin:7px 0;cursor:pointer}
+#soundList{overflow:auto;max-height:164px;margin:7px 0;display:grid;gap:4px}#soundList button{text-align:left;white-space:normal;overflow-wrap:anywhere;display:flex;gap:9px;align-items:center}
+#soundList span{flex:1}#soundMsg{color:#ffcb8d;font-size:12px;overflow-wrap:anywhere}
+#soundZone label{font-size:12px}#nowSound{overflow-wrap:anywhere;font-size:13px;color:var(--mint)}
+#soundZone .bar{margin-top:6px}#soundZone .row b{font-size:14px}
+#aGen input:not([type=checkbox]),#aGen select{display:block;width:100%;padding:8px;margin:8px 0}
+</style>
+<div id="soundZone" hidden>
+<article><div class="row"><b>音频创作</b><small class="end" id="stock"></small></div>
+<div class="bar"><button id="genMusic">Codex 生成音乐</button><button id="genFx">Codex 生成音效</button></div>
+<div class="bar"><button id="batch">＋ 上传本地音频</button><button id="match">自动选配</button></div>
+<div id="soundMsg" role="status"></div><input id="soundFiles" type="file" multiple hidden accept=".mp3,.wav,.ogg,.aac,.m4a,.flac">
+</article>
+<article><div class="row"><b>声音落点</b><small class="end" id="cueInfo"></small></div>
+<div class="bar"><button id="musicTab">音乐</button><button id="fxTab">音效</button><button id="addFxCue" hidden>播放头新增音效</button><button id="locate" class="end">定位到 Pr</button></div>
+<select id="cue"></select><small id="cueCurrent"></small>
+<div id="audioFolderBox"><label>本地音频库<input id="audioFolder" placeholder="粘贴本地音频库文件夹路径，包含子文件夹"></label>
+<button id="scanAudio" class="primary">自动检索并匹配</button>
+<small>本地提取节拍、能量和冲击点。Codex 结合台词、画面描述和剪点分段配乐及匹配音效，写入空闲上层音轨。完整音频保留在本机。</small>
+<div id="audioScanStatus" hidden role="status" style="padding:9px 0;overflow-wrap:anywhere;color:#85ebd0"><div id="audioScanText"></div><progress id="audioProgress" style="display:block;width:100%;accent-color:#85ebd0"></progress></div>
+<div id="audioSummary" style="overflow-wrap:anywhere;margin:7px 0"></div>
+<div id="audioPool" style="max-height:220px;overflow:auto"></div></div>
+<div class="row" style="margin-top:12px"><b>当前音频候选</b><small id="soundCount" class="end"></small></div>
+<input id="searchSound" placeholder="按文件名搜索音乐或音效">
+<div id="soundList"></div><div id="nowSound"></div><canvas id="shape" width="660" height="80"></canvas>
+<audio id="listen" controls preload="metadata"></audio>
+<div class="bar"><button id="takeSound" class="primary">采用</button><button id="changeSound">替换</button></div></article>
+<div class="bar"><button id="renderSound" class="primary">应用全部到当前序列</button><small>覆盖对应音乐、音效区间，保留 A1 原声</small></div>
+</div>
