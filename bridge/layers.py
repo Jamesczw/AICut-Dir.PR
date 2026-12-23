@@ -44,7 +44,7 @@ def preflight(h,before,rows,end):
  jobs=[]
  for r in rows:
   lane,a,b,f=r['lane'],r['a'],r['b'],Path(r['file'])
-  check(re.fullmatch(r'V[23]|A[2-9]',lane) and int(h[7 if lane[0]=='V' else 6])>=int(lane[1:]),'缺少目标轨道 '+lane)
+  check(re.fullmatch('[VA][1-9][0-9]*',lane) and 2<=int(lane[1:])<=int(h[7 if lane[0]=='V' else 6])+1,'缺少目标轨道 '+lane)
   check(0<=a<b<=end and studio.media_key(f)==r['stamp'],'成片区间或文件已变化')
   for t,x,y,_ in jobs:
    check(t!=lane or x>=b or y<=a,lane+' 计划片段重叠')
@@ -59,7 +59,8 @@ def commit(w,d,h,before,rows,end):
  import addon
  if not rows:return ''
  er.save_json(d/'layers-before.json',dict(header=h,records=before))
- tasks=[dict(r,name=Path(r.get('path') or r['file']).name) for r in rows]
+ tasks=sorted(rows,key=lambda r:(r['lane'][0],int(r['lane'][1:])))
+ for item in tasks:item['name']=Path(item.get('path') or item['file']).name
  _,msg=addon.run_batch(w,h,before,'导演分轨',tasks)
  er.save_json(d/'layers-after.json',w.clips)
  return msg
@@ -104,7 +105,7 @@ def plan(w,d,cfg,notify):
    titles=[[r.get('id'),r.get('title',''),r.get('sfx','')] for r in df.load(d,'storyboard')])
  if (d/'layerChoice.json').exists():ans=df.load(d,'layerChoice')
  else:
-  ans=df.ask(d,'layerChoice','为已剪画面做独立包装和配乐。assets 为文件名、秒、是否静图。G开头看包装图和成片抽帧，读出真实文字，结合关键词时间、脚本、主体避让，V2 花字与数字、V3 logo/角标/辅助图。A开头为本地音频，仅根据文件名和时长选择明确匹配的A2音效、A3音乐，禁止对白。每个素材至多一次。不合适或重复的留空。start/end用成片秒，同轨不可重叠，视频和音频不超源长。width为占屏宽度0.1到1，y为中心占屏高度0到1，竖屏透明动画优先1和0.5，海报最多0.48。音频这两项填1和0.5。cue写匹配依据。',payload,dict(placements=df.array(src='string',lane='string',start='number',end='number',width='number',y='number',cue='string')),pics+(sorted(d.glob('audit*.jpg')) or sorted(d.glob('sources*.jpg'))),notify)
+  ans=df.ask(d,'layerChoice','为已剪画面做独立包装和配乐。assets 为文件名、秒、是否静图。G开头看包装图和成片抽帧，读出真实文字，结合关键词时间、脚本、主体避让，V2 花字与数字、V3 logo/角标/辅助图。A开头为本地音频，仅根据文件名和时长选择明确匹配的A2音效、A3音乐，禁止对白。每个素材至多一次。不合适或重复的留空。start/end用成片秒，轨号仅表达层级，可同时叠加，系统会自动分轨，视频和音频不超源长。width为占屏宽度0.1到1，y为中心占屏高度0到1，竖屏透明动画优先1和0.5，海报最多0.48。音频这两项填1和0.5。cue写匹配依据。',payload,dict(placements=df.array(src='string',lane='string',start='number',end='number',width='number',y='number',cue='string')),pics+(sorted(d.glob('audit*.jpg')) or sorted(d.glob('sources*.jpg'))),notify)
  used=set()
  for v in sorted(ans['placements'],key=lambda v:v['start']):
   key=v['src'];m=pool.get(key);l=v['lane']
@@ -112,7 +113,7 @@ def plan(w,d,cfg,notify):
   if key not in items or key in used or l not in (('V2','V3') if key.startswith('G') else ('A2','A3')):continue
   a=max(0,round(v['start']*fps()));b=min(end,round(v['end']*fps()))
   if not m['still']:b=min(b,a+round(m['secs']*fps()))
-  if a+5>b or any(r['lane']==l and r['b']>a for r in result):continue
+  if a+5>b:continue
   width=max(.1,min(1.,v['width']));y=max(0,min(1,v['y']))
   if m['still']:width=min(width,.48 if re.search('画板|海报|poster',items[key][0],re.I) else .86)
   r=dict(path=m['path'],key=m['key'],still=m['still'],lane=l,a=a,b=b,width=width,y=y,cue=v['cue'])

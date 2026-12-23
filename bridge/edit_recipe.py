@@ -89,12 +89,7 @@ def plan_check(h,data,tracks):
  check(h[11]=='free','请先解锁 V1')
  for t,lane in tracks.items():
   if t=='A1':check(int(h[6])>=1 and h[10]=='free','请检查 A1 是否存在并解锁')
-  if t.startswith('V'):check(int(h[7])>=int(t[1:]),'请先添加 '+t)
-  if t in ('V2','V3'):
-   for r in data:
-    if r[0]!=t:continue
-    a,b=direct.frames(r)
-    check(not any(a<y and b>x and not ((a,b)==(x,y) and Path(r[6])==p and r[5]=='online') for _,x,y,p in lane),t+' 有重叠片段，请先核对')
+  if t=='V1':check(int(h[7])>=1,'缺少 V1')
 def apply(w,h,data,s,tracks):
  plan_check(h,data,tracks)
  backup=studio.folder(w)/('before-cut-'+studio.uid()+'.json')
@@ -108,7 +103,13 @@ def apply(w,h,data,s,tracks):
    if current==[((j[1],j[2]),j[3],'online') for j in jobs]:
     results.append(t+' 已一致');continue
   if t in ('V2','V3'):
-   jobs=[j for j in jobs if not any(r[0]==t and direct.frames(r)==j[1:3] and Path(r[6])==j[3] for r in data)]
+   jobs=[j for j in jobs if not any(r[0].startswith('V') and direct.frames(r)==j[1:3] and Path(r[6])==j[3] for r in data)]
+   import layers
+   items=[dict(lane=t,a=a,b=b,path=str(f),file=str(f),stamp=studio.media_key(f)) for _,a,b,f in jobs]
+   if items:
+    results.append(layers.commit(w,studio.folder(w),h,data,items,s['targetFrames']))
+    h,data=direct.current(w)
+   continue
   if not jobs:continue
   try:
    direct.put(w,h,jobs,data,replace_lane=t if t in ('V1','A1') else None)

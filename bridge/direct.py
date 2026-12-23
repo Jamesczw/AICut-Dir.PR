@@ -34,6 +34,20 @@ def submit(w,h,before,body):
  check(all(len(r)==8 for r in data),'轨道回读不完整')
  contexts.publish(w,hr,data)
  return data
+def allocate(h,occupied,kind,a,b,preferred=2):
+ # Half-open frame intervals. Respect compositing order and the host's locked tracks.
+ check(kind in ('V','A') and 0<=a<b,'轨道区间无效')
+ count=int(h[7 if kind=='V' else 6])
+ tag='PATCH1:' if kind=='V' else 'ALOCK:'
+ locked=next((v[len(tag):].split(',') for v in h if v.startswith(tag)),[])
+ top=max([1]+[int(t[1:]) for t,x,y in occupied if t.startswith(kind) and t[1:].isdigit() and x<b and a<y])
+ n=max(top+1,min(preferred,count+1))
+ while str(n) in locked:n+=1
+ return kind+str(n)
+
+def free_lane(h,data,kind,a,b,preferred=2):
+ return allocate(h,[(r[0],*frames(r)) for r in data],kind,a,b,preferred)
+
 def frames(r):return round(float(r[1])*fps()),round(float(r[2])*fps())
 def source_in(w,r):
  # Some Premiere versions report subclip-relative time. Keep SNAP unchanged.
@@ -88,7 +102,7 @@ def _put(w,h,jobs,before,replace_lane=None,replace_exact_audio=False,position=No
  partial=bool(rows and len(rows[0])==7)
  prefix=['DIALOG1'] if len(rows)==1 and rows[0][0]=='A1' and not replace_lane and 'DIALOG1' in h else []
  if partial:
-  check(any(field.startswith('PATCH1:') for field in h) and not replace_lane and all(re.fullmatch('V[1-9]',t) and 0<=a<b and off>=0 and kind in ('video','still') and (j>0 if t=='V1' else j==0) for t,a,b,p,off,kind,j in rows),'单镜任务无效')
+  check(any(field.startswith('PATCH1:') for field in h) and not replace_lane and all(re.fullmatch('V[1-9][0-9]*',t) and 0<=a<b and off>=0 and kind in ('video','still') and (j>0 if t=='V1' else j==0) for t,a,b,p,off,kind,j in rows),'单镜任务无效')
   jobs=[r[:4] for r in rows];prefix=['PATCH1'+('\t'+str(position) if position is not None else '')]
  if source:
   video_bridge(h)
@@ -123,7 +137,7 @@ def audioTable(w,s,folder):
 def sync(w,h,data):
  d,s=sound.get(w)
  for row in data:
-  if row[0] not in ('A2','A3','A4'):continue
+  if not row[0].startswith('A') or row[0]=='A1':continue
   folder=Path(row[6]).parent
   if folder.parent!=w.d/'sound' or not (folder/'配音方案.json').exists():continue
   source=json.loads((folder/'配音方案.json').read_text(encoding='utf8'))
@@ -171,7 +185,7 @@ def _apply(w,x):
    result=sound.apply(w,x,commit=False);s=result['plan']
   meta=sound.render(w,d,s,xml=False)
   lanes=meta['audio']
-  if len(lanes)==4 and int(h[6])==3:
+  if len(lanes)==4 and int(h[6])==3 and 'GROW1' not in h:
    check(int(h[6])>=3 and len(lanes)==4,'请在当前序列添加足够音轨')
    clips=sorted(lanes[2]+lanes[3],key=lambda v:v[1]);merged=[]
    for name,a,b,p in clips:

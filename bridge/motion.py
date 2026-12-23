@@ -91,7 +91,7 @@ def execute(w,x):
   check(any(r[0]=='V1' and r[1:7]==src for r in data),'原镜头发生变化，请重新预览')
   if any(r[0].startswith('V') and direct.frames(r)==(a,b) and r[5]=='online' and Path(r[6])==Path(file) for r in data):
    jobs.pop(k,None);return dict(message='该预览已在目标位置，已跳过重复写入')
-  lane=next(('V'+str(i) for i in range(2,min(9,int(h[7]))+1) if not any(r[0]=='V'+str(i) and direct.frames(r)[0]<b and direct.frames(r)[1]>a for r in data)),None)
+  lane=direct.free_lane(h,data,'V',a,b)
   check(lane,'没有空闲的视频轨，请在上方添加空轨')
   msg=direct.put(w,h,[(lane,a,b,file)],data);jobs.pop(k,None)
   return dict(message=msg+' · '+lane+' · 透明 MOV')

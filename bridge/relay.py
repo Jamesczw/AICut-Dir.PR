@@ -170,12 +170,13 @@ def place(w,s,x):
  replace=x['op']=='replace'
  if not audio:
   track='V1'
-  if not replace and overlaps('V1'):
-   track=next(('V'+str(j) for j in range(2,min(9,int(h[7]))+1) if not overlaps('V'+str(j))),None)
+  if not replace:
+   track=direct.free_lane(h,data,'V',a,b)
    check(track,'没有空闲上层视频轨。请添加轨道，或用「替换当前镜头」覆盖 V1。')
   return shot_media.adopt(w,s,x,lane=track,expected=x['target'])
  t=x.get('lane','')
- check(re.fullmatch('A[2-9]',t) and int(t[1:])<=int(h[6]),'请在 Premiere 添加或选择 A2 以上音轨')
+ if not replace:t=direct.free_lane(h,data,'A',a,b)
+ check(re.fullmatch('A[1-9][0-9]*',t) and t!='A1' and (not replace or int(t[1:])<=int(h[6])),'请在 Premiere 添加或选择 A2 以上音轨')
  occupied=overlaps(t)
  check(not occupied or replace,'目标音轨已占用，请选空轨或点击替换')
  check(all(direct.frames(r)==(a,b) for r in occupied),'音频跨越镜头边界，未覆盖，请选空轨')

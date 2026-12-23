@@ -48,7 +48,7 @@ $('musicTab').onclick=()=>tab('music');$('fxTab').onclick=()=>tab('fx');$('cue')
 function followSound(){
  if(!embedded||!bank||soundBusy||!$('modal').hidden)return
  let [track,a,b,pos,label,seq,id]=latest.split('|')
- if(!id||! /^(A[2-9]|V1)$/.test(track))return
+ if(!id||! /^(A(?:[2-9]|[1-9][0-9]+)|V1)$/.test(track))return
  let key=seq+':'+id+':'+pos;if(key===prLast)return;prLast=key
  let found=bank.cues.findIndex(c=>c.onSequence?.some(v=>v.lane===track&&v.start===+a&&v.end===+b))
  if(found>=0){cueUI(found);return}

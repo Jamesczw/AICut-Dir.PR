@@ -105,7 +105,7 @@ def schedule(w,s,plan,data,ids,issues,report):
  known={str(Path(p['file'])).lower():(i,p['kind']) for i,u in enumerate(s['items']) for p in records(u)}
  occupied=[];existing=[];todo=[]
  for r in data:
-  if not re.fullmatch('A[2-9]',r[0]):continue
+  if not re.fullmatch('A(?:[2-9]|[1-9][0-9]+)',r[0]):continue
   a,b=direct.frames(r);i,k=known.get(str(Path(r[6])).lower(),(-1,'unknown'))
   existing.append([i,k,round(a/fps(),3),round(b/fps(),3),r[0],r[3][:30]])
   occupied.append((i,k,a,b))

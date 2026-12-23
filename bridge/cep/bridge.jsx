@@ -153,8 +153,29 @@ function aiCutTick(){
  }
  for(i=0;i<task.length;i++){
  var row=task[i].split('\t'),lane=row[0];
- if(!/^(A[1-9]|V[1-9]|S)$/.test(lane))throw Error('轨道不符');
+ if(!/^([AV][1-9][0-9]*|S)$/.test(lane))throw Error('轨道不符');
  file=new File(row[3]);if(!file.exists)throw Error('素材已移动');
+ if(!nativeEdit&&!fullLane&&lane!='S'&&task.length==1&&Number(lane.substr(1))>1){
+ var videoLane=lane.charAt(0)=='V',group=videoLane?q.videoTracks:q.audioTracks,idx=Number(lane.substr(1)),prior=group.numTracks;
+ if(idx>prior){
+ guard();if(patch)checkPtr();
+ if(idx!=prior+1||!(Number(row[2])>Number(row[1])&&Number(row[1])>=0))throw Error('新增轨道参数无效');
+ var nv=q.videoTracks.numTracks,na=q.audioTracks.numTracks;
+ try{
+ if(videoLane&&typeof q.insertVideoTrackAt=='function')q.insertVideoTrackAt(nv,1);
+ else if(!videoLane&&typeof q.insertAudioTrackAt=='function')q.insertAudioTrackAt(na,1);
+ else{
+ app.enableQE();
+ var activeQE=qe.project.getActiveSequence();
+ if(!activeQE||activeQE.name!=q.name)throw Error('当前序列不匹配');
+ if(videoLane)activeQE.addTracks(1,nv,0);
+ else activeQE.addTracks(0,nv,1,1,na);
+ }
+ }catch(growError){throw Error('无法自动新增 '+lane+'，请在序列末尾手动添加后重试 · '+growError);}
+ guard();
+ if(q.videoTracks.numTracks!=nv+(videoLane?1:0)||q.audioTracks.numTracks!=na+(videoLane?0:1))throw Error('新增轨道回读不一致，请核对 '+lane);
+ }
+ }
  track=lane=='S'?null:(lane.charAt(0)=='A'?q.audioTracks:q.videoTracks)[Number(lane.substr(1))-1];
  if(nativeEdit){
  var expected=lane==='V1'?ends.V1:ends.A1,firstFrame=parseInt(row[1],10),lastFrame=parseInt(row[2],10);
@@ -174,7 +195,7 @@ function aiCutTick(){
  c=track.clips[j];if(Math.round(c.start.seconds*fps)<Number(row[2])&&Math.round(c.end.seconds*fps)>Number(row[1]))throw Error('花字目标位置已占用');
  }
  if(patch){
- if(!/^V[1-9]$/.test(lane)||!/^\d+$/.test(row[1])||!/^\d+$/.test(row[2])||!/^\d+$/.test(row[6])||(lane=='V1'?(Number(row[6])<1||task.length!=1):row[6]!='0'))throw Error('单镜参数无效');
+ if(!/^V[1-9][0-9]*$/.test(lane)||!/^\d+$/.test(row[1])||!/^\d+$/.test(row[2])||!/^\d+$/.test(row[6])||(lane=='V1'?(Number(row[6])<1||task.length!=1):row[6]!='0'))throw Error('单镜参数无效');
  if(lane=='V1')for(j=0;j<track.clips.numItems;j++){
  c=track.clips[j];var ca=Math.round(c.start.seconds*fps),cb=Math.round(c.end.seconds*fps);
  if(ca<Number(row[2])&&cb>Number(row[1])&&(ca!=Number(row[1])||cb!=Number(row[2])))throw Error('剪点与 V1 镜头不一致');
@@ -305,7 +326,7 @@ function aiCutTick(){
  for(var bl=0;bl<seq.videoTracks.numTracks;bl++)if(seq.videoTracks[bl].isLocked())blocked.push(bl+1);
  var ablocked=[];
  for(var ai2=0;ai2<seq.audioTracks.numTracks;ai2++)if(seq.audioTracks[ai2].isLocked())ablocked.push(ai2+1);
- msg+='\tNATIVE1\tDOC:'+doc+'\tCUT2\tSPARSE1\tPATCH1:'+blocked.join(',')+'\tDIALOG1\tALOCK:'+ablocked.join(',');
+ msg+='\tNATIVE1\tDOC:'+doc+'\tCUT2\tSPARSE1\tGROW1\tPATCH1:'+blocked.join(',')+'\tDIALOG1\tALOCK:'+ablocked.join(',');
  }
  msg+=snapshot(seq);
  write(id+".txt",msg);return status+" · "+seq.name;

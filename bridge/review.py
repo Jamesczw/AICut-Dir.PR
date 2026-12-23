@@ -41,7 +41,7 @@ class H(BaseHTTPRequestHandler):
   return baseflow
  def do_GET(self):
   if self.headers.get('Host')!=host:return self.send_error(403)
-  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='adaptive-director-v1.3.0'))
+  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='dynamic-tracks-v1.4.0'))
   try:
    if self.path in ('/account','/session','/panel','/'):return self.get(baseflow)
    if not login.status()['ok']:return self.send(dict(error='请先登录 ChatGPT',login=True),code=401)

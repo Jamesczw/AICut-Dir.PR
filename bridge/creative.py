@@ -127,7 +127,7 @@ def transition(w,h,data,x):
   del left,right
   for f in d.glob('*.rgb'):f.unlink(missing_ok=True)
  a,b=end-n,end+n
- lane=next(('V'+str(j) for j in range(2,min(9,int(h[7]))+1) if not any(t[0]=='V'+str(j) and direct.frames(t)[0]<b and direct.frames(t)[1]>a for t in data)),None)
+ lane=direct.free_lane(h,data,'V',a,b)
  check(lane,'请为转场留出空闲上层视频轨')
  return (lane,a,b,p),f'{l[3]} → {r[3]} · 向{way} · {2*n} 帧 · {lane}。按源画面居中裁切，不包含原生调色与变速。'
 
@@ -342,7 +342,7 @@ def execute(w,x):
   files=[speechplan['wav'],speechplan['video'][6],speechplan['audio'][6]]
  elif op=='music':
   d,bank=sound.get(w);check(bank['rev']==x.get('bankRev'),'音频已变化，请重新载入')
-  check(int(h[6])>=3,'请先添加 A3 轨道')
+
   cues=score_music(w,s,bank)
   p['rev']=bank['rev']
   bank['cues']=[c for c in bank['cues'] if c['kind']!='music']+cues

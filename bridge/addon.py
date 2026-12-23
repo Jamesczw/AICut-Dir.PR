@@ -6,10 +6,7 @@ from workflow import check
 from clockrate import fps,rate,dims
 
 def lane_for(h,occupied,a,b):
- # An empty gap below a higher clip would hide the new shot.
- top=max([1]+[int(l[1:]) for l,x,y in occupied if l.startswith('V') and x<b and y>a])
- locked=next((k.split(':',1)[1].split(',') for k in h if k.startswith('PATCH1:')),[])
- return next(('V'+str(i) for i in range(top+1,min(9,int(h[7]))+1) if str(i) not in locked),None)
+ return direct.allocate(h,occupied,'V',a,b)
 
 def active(w,s,x):
  h,data=direct.current(w,allow_empty=True)
@@ -118,14 +115,18 @@ def run_batch(w,h,data,group,items,s=None,initial=None,notify=None):
     if item.get('conversion'):
      import sound
      sound.retry_conversion(w,item)
+    if group!='音频库':
+     check(re.fullmatch('[VA][1-9][0-9]*',lane) and int(lane[1:])>=2,'附加轨编号无效')
+     lane=direct.free_lane(h,data,lane[0],a,b,int(lane[1:]))
+     item['lane']=lane
     p=Path(item['file'])
-    check(re.fullmatch('[VA][2-9]',lane) and 0<=a<b,'附加轨区间无效')
+    check(re.fullmatch('[VA][1-9][0-9]*',lane) and int(lane[1:])>=2 and 0<=a<b,'附加轨区间无效')
     check(p.is_file() and studio.media_key(p)==item['stamp'],'文件不可用或已变化')
     if group=='导演分轨':
      import layers
      layers.preflight(h,data,[item],max(direct.frames(r)[1] for r in data if r[0]=='V1'))
     direct.put(w,h,[(lane,a,b,p)],data)
-   data=list(w.clips);done.append(item)
+   h=w.clipHeader;data=list(w.clips);done.append(item)
   except Exception as exc:
    reason=str(exc)[:180] or type(exc).__name__
    if not halt:

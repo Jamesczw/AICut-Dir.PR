@@ -81,9 +81,7 @@ def get(w):
  save(d,s);return sync_cues(w,d,s)
 def free_audio(h,data,a,b):
  import direct
- locked=next((k[6:].split(',') for k in h if k.startswith('ALOCK:')),[])
- top=max([1]+[int(r[0][1:]) for r in data if re.fullmatch('A[0-9]+',r[0]) and direct.frames(r)[0]<b and direct.frames(r)[1]>a])
- return next(('A'+str(i) for i in range(top+1,min(9,int(h[6]))+1) if str(i) not in locked),None)
+ return direct.free_lane(h,data,'A',a,b)
 
 def prepare_audio(w,item):
  import studio

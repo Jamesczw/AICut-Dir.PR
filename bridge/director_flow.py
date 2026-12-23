@@ -474,21 +474,7 @@ def background(w,s,d,cfg,stop,previous=None):
    save(d,'layers',extra)
   issues=fastcut.decision(d)
   if (d/'adaptiveNotes.json').exists():issues.extend(load(d,'adaptiveNotes'))
-  if (d/'layers.json').exists():
-   extra=load(d,'layers');before=load(d,'before')
-   safe=[]
-   for row in extra:
-    a,b,l=row['a'],row['b'],row['lane']
-    if l=='A3' and cfg.get('proposal') and (cfg.get('audioTracks',3)<3 or any(v.startswith('ALOCK:') and '3' in v[6:].split(',') for v in cfg.get('trackHeader',[])) or any(t[0]==l and direct.frames(t)[0]<b and direct.frames(t)[1]>a for t in before)):
-     import sound
-     l=sound.free_audio(cfg['trackHeader'],before,a,b) if cfg.get('trackHeader') else l
-     if not l:
-      issues.append('配乐无可用空轨，已保留候选');continue
-     row['lane']=l
-    if any(r['lane']==l and r['a']<b and r['b']>a for r in safe) or any(t[0]==l and direct.frames(t)[0]<b and direct.frames(t)[1]>a for t in before):
-     issues.append(f'{l} {studio.timeline_code(a)} 已有片段，继续将跳过该落点，保留人工素材')
-    else:safe.append(row)
-   if safe!=extra:save(d,'layers',safe)
+  # Allocate against live tracks at commit, including earlier successes in this batch.
   save(d,'decisions',issues)
   notify('保存本地审片记录')
   __import__('budget').check_open()
@@ -534,7 +520,7 @@ def describe(w,d):
  for i,c in enumerate(rows):
   lines.append(f"{i+1} · {c['shot']} · {studio.timeline_code(c['a'])}–{studio.timeline_code(c['b'])} · {Path(media[c['src']]['path']).name} · 源 {c['off']/fps():.2f} 秒 · {c['why']}"+(' · '+c['syncNote'] if c.get('syncNote') else ''))
  if (d/'layers.json').exists():
-  extra=load(d,'layers')
+  extra=load(d,'placedLayers') if (d/'placedLayers.json').exists() else load(d,'layers')
   out['layers']=len(extra)
   lines[0]+=' · 附加轨 '+str(len(extra))+' 段'
   lines[1:1]=[r['lane']+' · '+studio.timeline_code(r['a'])+'–'+studio.timeline_code(r['b'])+' · '+Path(r['path']).name+' · '+r['cue'] for r in extra]
@@ -689,6 +675,7 @@ def dispatch(w,x):
     if extra:
      try:
       notify_tracks=layers.commit(w,d,w.clipHeader,w.clips,extra,end)
+      save(d,'placedLayers',extra)
       msg+=' · '+notify_tracks
      except Exception as exc:
       save(d,'layerError',str(exc))

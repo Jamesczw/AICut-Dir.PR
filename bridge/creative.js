@@ -26,7 +26,7 @@ function creation(op,extra={}){
 async function creativeReview(op,extra,ai,heading){
  await studioFlush()
  if(ai)await authorizeAstra(op==='rough'||op==='speech'||op==='conform'?strength():'low')
- const title={conform:'确认按预览铺排',rough:'确认覆盖 V1',transition:'应用至空闲上层轨道',music:'将配乐放入 A3',speech:'按勾选区间精剪 V1 和 A1'}[op]
+ const title={conform:'确认按预览铺排',rough:'确认覆盖 V1',transition:'应用至空闲上层轨道',music:'将配乐放入空轨',speech:'按勾选区间精剪 V1 和 A1'}[op]
  const waiting=openBox(heading)
  const busy=el(waiting,'p','正在分析，请不要切换项目或序列。首次加载模型可能稍慢。')
  let result
@@ -39,7 +39,7 @@ async function creativeReview(op,extra,ai,heading){
   video.style.cssText='max-height:40vh;width:100%;background:#06090f';video.play().catch(()=>{})
  }
  if(op==='rough')el(b,'small','将覆盖整条 V1。现有音频、字幕和上层包装不会跟随重排。')
- if(op==='music')el(b,'small','只写 A3，保留旁白与音效。进度条表示目标能量，按片段试听后再确定。')
+ if(op==='music')el(b,'small','优先 A3，遇占用自动向上分配，保留旁白与音效。进度条表示目标能量，按片段试听后再确定。')
  for(let line of result.lines)el(b,'p',line)
  for(let clip of result.clips||[]){
   let row=el(b,'article',null);el(row,'b',clip.text)

@@ -85,8 +85,8 @@ function drawRelay(box,d){
   let lane=null
   if(audio){
    lane=el(line,'select',null)
-   for(let t=2;t<=Math.min(9,d.audioCount||0);t++)el(lane,'option','A'+t+((c.occupied||[]).includes('A'+t)?' · 已占用':' · 空闲')).value='A'+t
-   if(!lane.options.length)el(card,'small','请在 Premiere 添加 A2 或更高音轨，再刷新。')
+   for(let t=2;t<=(d.audioCount||0);t++)el(lane,'option','A'+t+((c.occupied||[]).includes('A'+t)?' · 已占用':' · 空闲')).value='A'+t
+   el(card,'small','采用时自动向上找空轨，所选音轨仅用于替换。')
   }
   for(const [op,label] of [['adopt','采用'],['replace','替换当前镜头']]){
    const b=control(line,'button',label,async()=>{
@@ -96,7 +96,7 @@ function drawRelay(box,d){
      relayUpdate(out,j)
     }catch(e){statusStudio(e.message);say(e.message)}
    })
-   b.disabled=!c.placement||!d.trackToken||(audio&&!lane.options.length)
+   b.disabled=!c.placement||!d.trackToken||(audio&&op==='replace'&&!lane.options.length)
    if(op==='adopt')b.className='primary'
   }
  }
