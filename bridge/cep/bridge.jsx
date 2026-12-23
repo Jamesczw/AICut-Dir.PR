@@ -158,7 +158,7 @@ function aiCutTick(){
  track=lane=='S'?null:(lane.charAt(0)=='A'?q.audioTracks:q.videoTracks)[Number(lane.substr(1))-1];
  if(nativeEdit){
  var expected=lane==='V1'?ends.V1:ends.A1,firstFrame=parseInt(row[1],10),lastFrame=parseInt(row[2],10);
- if(!(lane==='V1'||(dual&&lane==='A1'))||row.length!==6||String(firstFrame)!==row[1]||String(lastFrame)!==row[2]||firstFrame!==expected||lastFrame<=firstFrame)throw Error('原片剪点不连续 '+lane+' #'+(i+1)+' 要求 '+ends[lane]+' 实际 '+row[1]+' 到 '+row[2]+' 字段 '+row.length+' 双轨 '+dual);
+ if(!(lane==='V1'||(dual&&lane==='A1'))||row.length!==6||String(firstFrame)!==row[1]||String(lastFrame)!==row[2]||(lane==='A1'&&track&&!track.clips.numItems?firstFrame<expected:firstFrame!==expected)||lastFrame<=firstFrame)throw Error('原片剪点不连续 '+lane+' #'+(i+1)+' 要求 '+ends[lane]+' 实际 '+row[1]+' 到 '+row[2]+' 字段 '+row.length+' 双轨 '+dual);
  if(lane=='A1'?!/^audio$/.test(row[5])||!/^\d+$/.test(row[4]):!/^(video|still)$/.test(row[5])||!/^\d+$/.test(row[4]))throw Error('原片轨道或入点无效');
  if(lane==='V1')ends.V1=lastFrame;else ends.A1=lastFrame;
  }else if((lane=='A1'&&!dialogue&&fullLane!='A1')||(fullLane&&lane!=fullLane))throw Error('轨道校验失败');
@@ -189,7 +189,7 @@ function aiCutTick(){
  if(!seenPath)paths.push(file.fsName);
  }
  }
- if(nativeEdit&&(!ends.V1||dual&&ends.V1!=ends.A1))throw Error('音画总时长不符');
+ if(nativeEdit&&(!ends.V1||dual&&(!ends.A1||ends.A1>ends.V1||(q.audioTracks[0].clips.numItems&&ends.V1!=ends.A1))))throw Error('音画总时长不符');
  if(paths.length&&!pr.importFiles(paths,true,pr.rootItem,false))throw Error('导入失败');
  for(i=0;i<jobs.length;i++){
  job=jobs[i];items=pr.rootItem.findItemsMatchingMediaPath(job.file,1);
@@ -305,7 +305,7 @@ function aiCutTick(){
  for(var bl=0;bl<seq.videoTracks.numTracks;bl++)if(seq.videoTracks[bl].isLocked())blocked.push(bl+1);
  var ablocked=[];
  for(var ai2=0;ai2<seq.audioTracks.numTracks;ai2++)if(seq.audioTracks[ai2].isLocked())ablocked.push(ai2+1);
- msg+='\tNATIVE1\tDOC:'+doc+'\tCUT2\tPATCH1:'+blocked.join(',')+'\tDIALOG1\tALOCK:'+ablocked.join(',');
+ msg+='\tNATIVE1\tDOC:'+doc+'\tCUT2\tSPARSE1\tPATCH1:'+blocked.join(',')+'\tDIALOG1\tALOCK:'+ablocked.join(',');
  }
  msg+=snapshot(seq);
  write(id+".txt",msg);return status+" · "+seq.name;

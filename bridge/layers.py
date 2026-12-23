@@ -44,7 +44,7 @@ def preflight(h,before,rows,end):
  jobs=[]
  for r in rows:
   lane,a,b,f=r['lane'],r['a'],r['b'],Path(r['file'])
-  check(lane in ('V2','V3','A2','A3') and int(h[7 if lane[0]=='V' else 6])>=int(lane[1:]),'缺少目标轨道 '+lane)
+  check(re.fullmatch(r'V[23]|A[2-9]',lane) and int(h[7 if lane[0]=='V' else 6])>=int(lane[1:]),'缺少目标轨道 '+lane)
   check(0<=a<b<=end and studio.media_key(f)==r['stamp'],'成片区间或文件已变化')
   for t,x,y,_ in jobs:
    check(t!=lane or x>=b or y<=a,lane+' 计划片段重叠')
@@ -72,6 +72,7 @@ def candidates(d,cfg):
   used={r['src'] for r in df.load(d,'audio')['clips']}
   for key,item in df.load(d,'media').items():
    f=Path(item['path'])
+   if cfg.get('proposal') and not re.search('音效|SFX|whoosh|impact|转场|提示音',str(f),re.I):continue
    if key in used or item['role']!='sound' or not key.startswith('A'):continue
    if re.search('配音|旁白|对白|台词|人声|voice|narrat',f.stem,re.I):continue
    if re.search('音效|音乐|配乐|BGM|SFX|music|whoosh|impact|转场|提示音|背景乐|鼓点',str(f),re.I):
@@ -107,6 +108,7 @@ def plan(w,d,cfg,notify):
  used=set()
  for v in sorted(ans['placements'],key=lambda v:v['start']):
   key=v['src'];m=pool.get(key);l=v['lane']
+  if cfg.get('proposal') and l=='A3':continue
   if key not in items or key in used or l not in (('V2','V3') if key.startswith('G') else ('A2','A3')):continue
   a=max(0,round(v['start']*fps()));b=min(end,round(v['end']*fps()))
   if not m['still']:b=min(b,a+round(m['secs']*fps()))

@@ -68,6 +68,7 @@ def review_rows(w,stage):
  if stage==2:
   h,data,info=read(w,s,'voiceFile')
   audio=[r for r in data if r[0]=='A1']
+  if not audio and s.get('directorMode')=='auto' and not cast.turns(s):return [['整片',0,s['targetFrames']/fps(),'','','纯画面或音乐，无需旁白']]
   check(audio,'请先完成 A1 配音')
   clips=s.get('castClips',[])
   if clips:

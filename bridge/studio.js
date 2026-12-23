@@ -134,7 +134,7 @@ function drawStudio(){
      target=seq.target
     }catch(e){statusStudio(e.message);return}
    }
-   studioJob(async()=>{await studioCall(op,{index:j,target},f);if(op==='script'){studioIndex=0;studioCue.clear();await load();return};drawStudio()},op==='script'?'正在解析脚本…':'正在导入本机素材…')}
+   studioJob(async()=>{await studioCall(op,{index:j,target},f);if(op==='script'){studioIndex=0;studioCue.clear();const here=scope;await load();if(s.phase===11&&scope===here)setTimeout(()=>{if(scope===here&&s.phase===11&&!work&&$('modal').hidden)$('directorProposal')?.click()},0);return};drawStudio()},op==='script'?'正在解析脚本…':'正在导入本机素材…')}
   return b
  }
  function chooser(p){

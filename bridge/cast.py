@@ -70,6 +70,15 @@ def slot(s,t,data):
  c=s['shots'][t['index']];a,b=c['start'],c['end']
  peers=[r for r in turns(s) if r['index']==t['index'] and r['text'].strip()]
  old=s.get('voiceResults',{}).get(t['key'],{})
+ if len(peers)==1 and c.get('dialogueRange'):
+  first,last=c['dialogueRange']
+  # A line may span several V1 cuts. Never extend beyond its live shot group.
+  group=[]
+  for part in s['shots'][t['index']:]:
+   if not c.get('sourceShot') or part.get('sourceShot')!=c['sourceShot']:break
+   group.append(part)
+  if group and a==first and group[-1]['end']==last and all(i['end']==j['start'] for i,j in zip(group,group[1:])):
+   b=last
  if len(peers)>1:
   matches=[r for r in data if r[0]=='A1' and r[6]==old.get('placed') and a<=direct.frames(r)[0]<direct.frames(r)[1]<=b]
   if len(matches)==1:return direct.frames(matches[0])
@@ -89,10 +98,10 @@ def place(w,h,data,r,a,b,manual=False):
  check(not occupied or occupied==[(a,b)],'A1 有跨界或多个片段，请先在 Pr 切分或腾空单句区间')
  f=Path(r['path'])
  check(f.is_file() and studio.media_key(f)==r['stamp'],'候选文件已变化')
- with wave.open(str(f)) as wav:ratio=wav.getnframes()/samples(a,b)
+ with wave.open(str(f)) as wav:ratio=wav.getnframes()/wav.getframerate()*48000/samples(a,b)
  check(ratio<=1.15,'新配音过长，请调整时间区间后手动替换')
  out=f.with_name(uuid.uuid4().hex+'.wav')
- af=(f'atempo={min(1.15,ratio*1.005)},' if ratio>1 else '')+f'apad,atrim=end_sample={samples(a,b)}'
+ af='aresample=48000,'+(f'atempo={min(1.15,ratio*1.005)},' if ratio>1 else '')+f'apad,atrim=end_sample={samples(a,b)}'
  studio.encode(w,'-i',f,'-af',af,'-ar',48000,'-ac',1,'-c:a','pcm_s16le',out)
  with wave.open(str(out)) as wav:check(wav.getnframes()==samples(a,b),'长度不符，保留原声')
  direct.put(w,h,[('A1',a,b,out)],data)

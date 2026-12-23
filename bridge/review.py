@@ -41,7 +41,7 @@ class H(BaseHTTPRequestHandler):
   return baseflow
  def do_GET(self):
   if self.headers.get('Host')!=host:return self.send_error(403)
-  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='caption-progress-v5'))
+  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='adaptive-director-v1.3.0'))
   try:
    if self.path in ('/account','/session','/panel','/'):return self.get(baseflow)
    if not login.status()['ok']:return self.send(dict(error='请先登录 ChatGPT',login=True),code=401)
@@ -161,7 +161,7 @@ class H(BaseHTTPRequestHandler):
     import creative
     if key!=panel_token or flow is baseflow or not 0<size<16000:raise ValueError('请在已连接的 Premiere 扩展内操作')
     x=studio_request
-    astra.select(self.headers.get('X-Effort','low') if x.get('op') in ('rough','speech','prompt','clip','conform','directorStart','directorRevise') else 'low')
+    astra.select(self.headers.get('X-Effort','low') if x.get('op') in ('rough','speech','prompt','clip','conform','directorStart','directorProposal','directorRevise') else 'low')
     with lock,studio.lock:return self.send(creative.execute(flow,x))
    if self.path=='/ime':
     if key!=panel_token or not 0<size<=100000:raise ValueError('输入请求无效')

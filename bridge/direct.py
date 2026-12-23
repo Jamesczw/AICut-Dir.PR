@@ -255,14 +255,15 @@ def native(w,h,data,tracks):
  check(set(tracks) in ({'V1'},{'V1','A1'}),'无效导演轨道')
  body=['NATIVE1','FULL\tV1']
  if 'A1' in tracks:body.append('WITH_A1')
+ sparse='SPARSE1' in h and not any(r[0]=='A1' for r in data)
  for lane in ('V1','A1'):
   if lane not in tracks:continue
   last=0
   for t,a,b,p,off,kind in tracks[lane]:
-   check(t==lane and a==last and b>a and off>=0 and p.is_file() and not re.search(r'[\r\n\t]',str(p)),'剪点非连续或原片不可用')
+   check(t==lane and (a>=last if sparse and lane=='A1' else a==last) and b>a and off>=0 and p.is_file() and not re.search(r'[\r\n\t]',str(p)),'剪点非连续或原片不可用')
    body.append('\t'.join(map(str,(lane,a,b,p,off,kind))))
    last=b
-  check(last and last==tracks['V1'][-1][2],'声音与画面长度不一致')
+  check(last and (last<=tracks['V1'][-1][2] if sparse and lane=='A1' else last==tracks['V1'][-1][2]),'声音与画面长度不一致')
  er.save_json(studio.folder(w)/('before-cut-'+studio.uid()+'.json'),dict(state=studio.read(w),timeline=data,header=h))
  after=submit(w,h,data,body)
  def verify(records):

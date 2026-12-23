@@ -185,7 +185,7 @@ function effortUI(p,n){
 async function api(path,x,headers={}){
  if(scope)headers['X-Scope']=scope
 
- if(x&&((path==='/creative'&&['rough','speech','prompt','clip','conform','directorStart','directorRevise'].includes(x.op))||(path==='/studio'&&['search','supplement','cut','generate'].includes(x.op))||(path==='/motion'&&x.op==='render')))headers['X-Effort']=strength()
+ if(x&&((path==='/creative'&&['rough','speech','prompt','clip','conform','directorStart','directorProposal','directorRevise'].includes(x.op))||(path==='/studio'&&['search','supplement','cut','generate'].includes(x.op))||(path==='/motion'&&x.op==='render')))headers['X-Effort']=strength()
 
  if(!x)return responseJSON(await fetch(path,{cache:'no-store',headers}))
  const session=await responseJSON(await fetch('/session',{cache:'no-store',headers:{'X-Director':'panel'}}))

@@ -103,7 +103,7 @@ def transcripts(w,d,media,keys,notify,cache_only=False):
  return tokens
 
 def hints(w,d,media,ctx,notify,quick=False):
- if ctx['audioMode']!='voice':return
+ if ctx['audioMode'] not in ('voice','auto'):return
  keys=df.load(d,'01全局导演').get('dialogue',[])
  words=(df.load(d,'tokens') if (d/'tokens.json').exists() else {}) if quick else transcripts(w,d,media,keys,notify)
  # Timed phrases for reverse lookup in the existing director request.
@@ -114,7 +114,7 @@ def role(s):
 
 def compute(w,d,cfg,notify,deadline=None):
  quick=deadline is not None
- if cfg['audio']!='voice':return
+ if cfg['audio'] not in ('voice','auto'):return
  final=df.load(d,'final')
  if 'dialogueSync' in final:return
  media=df.load(d,'media');ctx=df.visual_context(d,cfg);audio=ctx['audio']['clips']
@@ -165,7 +165,7 @@ def compute(w,d,cfg,notify,deadline=None):
   k=r['src'];m=media[k];row=script.get(r['shot'],{})
   if r['shot'] in cfg.get('locks',{}) or m['role']!='scene' or m['still']:continue
   c=next((v for v in audio if v['a']<=r['a'] and v['b']>=r['b']),None)
-  if r.get('screen') in ('insert','reaction'):continue
+  if r.get('fixedAV') or c and c.get('action') or r.get('screen') in ('insert','reaction'):continue
   talk=r.get('screen')=='talk' or (not r.get('screen') and (k in known or re.search('口型|对话|讲话|主持人|负责人|说话|反问|接答|讲解',r['why'])))
   same=c and c['src']==k
   if not (talk or same or (not r.get('screen') and m['sound'] and row.get('line'))):continue
@@ -296,7 +296,7 @@ def align(w,d,cfg,notify):
   df.save(d,'final',final)
 
 def run(w,d,cfg,notify):
- if cfg['audio']!='voice':return
+ if cfg['audio'] not in ('voice','auto'):return
  try:
   notify('快速对白匹配 · 最多等待 10 秒，存疑不暂停' if cfg.get('mode','quick')=='quick' else '本地对白定位 · 对比原声和 A1')
   align(w,d,cfg,notify)
