@@ -1,4 +1,4 @@
-import director_gate,budget
+import director_gate,budget,project_chat
 from clockrate import fps,samples,dims,rate
 import direct,studio,subprocess
 import sound
@@ -41,16 +41,23 @@ class H(BaseHTTPRequestHandler):
   return baseflow
  def do_GET(self):
   if self.headers.get('Host')!=host:return self.send_error(403)
-  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='dynamic-tracks-v1.4.0'))
+  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='project-chat-15'))
   try:
    if self.path in ('/account','/session','/panel','/'):return self.get(baseflow)
    if not login.status()['ok']:return self.send(dict(error='请先登录 ChatGPT',login=True),code=401)
-   if self.path=='/active':return self.send(contexts.info())
+   if self.path=='/active':
+    info=contexts.info()
+    w=contexts.cache.get(info['scope'])
+    if w:info['chat']=project_chat.status(w)
+    return self.send(info)
    flow=self.workspace()
    return self.get(flow)
   except (BrokenPipeError,ConnectionResetError):pass
   except Exception as e:return self.send(dict(error=str(e)),code=409)
  def get(self,flow):
+  if self.path=='/motion-progress' and getattr(flow,'scope',None):
+   import motion
+   return self.send(dict(step=motion.progress.get(flow.scope,'')))
   if self.path=='/usage':return self.send(budget.action(budget.bind(flow)))
   if self.path=='/account':
    if self.headers.get('X-Director')!='panel' or self.headers.get('Sec-Fetch-Site','same-origin')!='same-origin':return self.send(dict(error='请从本机面板进入'),code=403)
@@ -77,7 +84,7 @@ class H(BaseHTTPRequestHandler):
   if self.path=='/flow':
    with lock:
     if flow is not baseflow:contexts.refresh(flow)
-    return self.send(dict(flow.state(),directorMode=director_gate.mode(flow),connected=status()['connected'] and root()==D,scope=getattr(flow,'scope','')))
+    return self.send(dict(flow.state(),directorMode=director_gate.mode(flow),externalMedia=director_gate.external_media(flow),connected=status()['connected'] and root()==D,scope=getattr(flow,'scope','')))
   if self.path=='/check-panel':return self.send(dict(last=probe))
   if self.path=='/caption-progress':return self.send(direct.caption_status(flow))
   if self.path=='/audio-progress':return self.send(sound.scan_status(flow))
@@ -119,6 +126,15 @@ class H(BaseHTTPRequestHandler):
   if key not in (nonce,panel_token):return self.send({'error':'服务已重启，请点击扩展顶部的重连后再确认'},code=403)
   try:
    size=int(self.headers['Content-Length'])
+   if self.path=='/environment':
+    import environment
+    if key!=panel_token or self.headers.get('X-Director')!='panel' or not 0<size<100:raise ValueError('请在本机工作台操作')
+    action=json.loads(self.rfile.read(size)).get('action')
+    if action=='choose':environment.choose()
+    elif action!='scan':raise ValueError('无效操作')
+    environment.reset();login.invalidate()
+    state=login.status(fresh=True)
+    return self.send(dict(state,source=environment.source,components=environment.audit(baseflow.tools)))
    if self.path=='/account/login':
     if key!=panel_token or self.headers.get('X-Director')!='panel' or site not in ('','same-origin') or not 0<size<=100:
      return self.send(dict(error='请从本机面板进入'),code=403)
@@ -129,7 +145,7 @@ class H(BaseHTTPRequestHandler):
    if self.path=='/studio':
     if not 0<size<2000000:raise ValueError('请求过大')
     studio_request=json.loads(self.rfile.read(size))
-   if self.path in ('/relay','/creative'):
+   if self.path in ('/relay','/creative','/motion'):
     if key!=panel_token or not 0<size<16000:raise ValueError('请在当前序列的 Premiere 面板内操作')
     studio_request=json.loads(self.rfile.read(size))
    readonly=isinstance(studio_request,dict) and (self.path,studio_request.get('op')) in (('/studio','get'),('/relay','sync'),('/creative','directorGet'),('/creative','directorHistory'))
@@ -142,6 +158,14 @@ class H(BaseHTTPRequestHandler):
     if key!=panel_token or flow is baseflow or not 0<size<256 or not task or task['scope']!=flow.scope or json.loads(self.rfile.read(size)).get('job')!=task['job']:raise ValueError('拆镜任务已结束或序列已切换')
     task['stop'].set()
     return self.send(dict(message='正在中止拆镜，保留已完成批次'))
+   if self.path=='/project-chat':
+    if key!=panel_token or flow is baseflow or not 0<size<120 or json.loads(self.rfile.read(size))!={'op':'open'}:
+     raise ValueError('请从当前工程序列打开工程对话')
+    return self.send(project_chat.open_for(flow))
+   if self.path=='/visual-memory':
+    import visual_memory
+    if key!=panel_token or flow is baseflow or not 0<size<8000:raise ValueError('请连接本机工程')
+    with lock:return self.send(visual_memory.manage(flow,json.loads(self.rfile.read(size))))
    if self.path=='/usage':
     if key!=panel_token or flow is baseflow or not 0<size<1000:raise ValueError('请在工程面板内操作')
     return self.send(budget.action(meter,json.loads(self.rfile.read(size))))
@@ -149,6 +173,25 @@ class H(BaseHTTPRequestHandler):
    if self.path!='/decision':
     op=studio_request.get('op') if isinstance(studio_request,dict) else self.headers.get('X-Action')
     director_gate.allow(flow,self.path,op)
+   if self.path=='/reference-cut':
+    import reference_cut
+    if key!=panel_token or flow is baseflow:raise ValueError('请从当前序列操作')
+    if not reference_cut.gate.acquire(False):raise ValueError('已有参考分析任务')
+    try:
+     astra.select('low')
+     return self.send(reference_cut.handle(flow,self,size))
+    finally:reference_cut.gate.release()
+   if self.path=='/open-remotion':
+    if key!=panel_token or flow is baseflow or not 0<size<128 or json.loads(self.rfile.read(size))!={'op':'open'}:raise ValueError('请使用本机面板')
+    return self.send(__import__('studio_launch').launch(flow))
+   if self.path=='/linked-caption':
+    if key!=panel_token or flow is baseflow or not 0<size<1000:raise ValueError('请连接当前序列')
+    with lock,studio.lock:return self.send(__import__('continuity').caption(flow,json.loads(self.rfile.read(size))))
+   if self.path=='/variant':
+    import variants
+    if key!=panel_token or flow is baseflow or not 0<size<16000:raise ValueError('请在当前序列中操作')
+    data=json.loads(self.rfile.read(size))
+    with lock,studio.lock:return self.send(variants.create(flow,data,baseflow))
    def strength(x):
     op=x.get('op')
     adjustable=(self.path=='/motion' and op=='render') or (self.path=='/studio' and op in ('search','supplement','cut','generate'))
@@ -167,7 +210,9 @@ class H(BaseHTTPRequestHandler):
     if key!=panel_token or not 0<size<=100000:raise ValueError('输入请求无效')
     data=json.loads(self.rfile.read(size))
     if not isinstance(data.get('value'),str):raise ValueError('请输入文字')
-    cmd=[str(Path(sys.executable).parents[1]/'native/powershell/pwsh.exe'),'-NoProfile','-NonInteractive','-STA','-File',str(Path(__file__).with_name('ime.ps1'))]
+    import environment
+    native=Path(sys.executable).parents[1]/'native/powershell/pwsh.exe'
+    cmd=[str(native if native.is_file() else environment.ps),'-NoProfile','-NonInteractive','-STA','-File',str(Path(__file__).with_name('ime.ps1'))]
     res=subprocess.run(cmd,input=json.dumps(data).encode('ascii'),capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW,timeout=1800)
     if res.returncode:raise ValueError('Windows 输入窗口未能打开，请检查本机脚本运行权限')
     return self.send(json.loads(res.stdout.decode('utf-8-sig')))
@@ -178,14 +223,16 @@ class H(BaseHTTPRequestHandler):
     try:
      if self.path=='/motion-ref':return self.send(motion.upload(flow,self,size))
      if not 0<size<16000:raise ValueError('动画参数过长')
-     x=json.loads(self.rfile.read(size));strength(x)
+     x=studio_request;strength(x)
      with lock:return self.send(motion.execute(flow,x))
-    finally:motion.lock.release()
+    finally:
+     motion.progress.pop(getattr(flow,'scope',None),None)
+     motion.lock.release()
    if self.path=='/studio-upload':
     with studio.lock:return self.send(studio.upload(flow,self,size))
    if self.path=='/studio':
     x=studio_request
-    if x.get('op') in ('voice','voicePlace','retryPartial','supplement','appendAt','trimShot') and (key!=panel_token or flow is baseflow):raise ValueError('请在当前序列的 Premiere 扩展中操作')
+    if x.get('op') in ('voice','voicePlace','retryPartial','supplement','appendAt','trimShot','adviseShot','composeBrief') and (key!=panel_token or flow is baseflow):raise ValueError('请在当前序列的 Premiere 扩展中操作')
     strength(x)
     if x.get('op') in ['script','voiceFile','batch','reference'] or 'file' in x:raise ValueError('请使用上传按钮')
     with studio.lock:return self.send(studio.action(flow,x))

@@ -11,7 +11,7 @@ def recognize(w,tracks,out,notify=None):
  import vosk
  vosk.SetLogLevel(-1)
  import subprocess; model=vosk.Model('vosk-model-small-cn-0.22')
- lines=[]
+ lines=[];anchors=[]
  total=sum(b-a for a,b,_,_ in tracks);done=0
  for ordinal,(a,b,off,path) in enumerate(tracks,1):
   if notify:notify(done,total,ordinal)
@@ -26,6 +26,7 @@ def recognize(w,tracks,out,notify=None):
   done+=b-a
   if notify:notify(done,total,ordinal)
   words.extend(json.loads(rec.FinalResult()).get('result',[]))
+  anchors.extend([a+t['start'],a+t['end'],t['word']] for t in words)
   buf=''
   for j,r in enumerate(words):
    if not buf:start=a+r['start']
@@ -33,6 +34,7 @@ def recognize(w,tracks,out,notify=None):
    if j==len(words)-1 or words[j+1]['start']-r['end']>.38 or len(buf)+len(words[j+1]['word'])>16 or end-start>3.7:
     if end>start:lines.append([start,end,buf])
     buf=''
+ out.with_suffix('.words.json').write_text(json.dumps(anchors,ensure_ascii=False),encoding='utf8')
  check(lines,'未识别到对白，请检查 A1')
  for i,line in enumerate(lines):
   line[1]=min(lines[i+1][0] if i+1<len(lines) else tracks[-1][1],line[1]+.12)

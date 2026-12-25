@@ -14,5 +14,10 @@ __pycache__/
 codex-path.txt
 auth.json
 thread.txt
+conversation.json
+project-context.json
+latest-task.json
+opened.txt
+.chat.lock
 *token*
 

@@ -1,3 +1,99 @@
+function visualBrand(parent){
+ const panel=el(parent,'details',null),label=el(panel,'summary','品牌视觉记忆（选填）')
+ let loaded=false
+ panel.ontoggle=async()=>{
+  if(!panel.open||loaded)return
+  loaded=true
+  const info=el(panel,'small','正在读取本机品牌库…')
+  try{
+   let data=await api('/visual-memory',{op:'get'})
+   const select=el(panel,'select',null);select.setAttribute('aria-label','本机品牌库')
+   const fields={}
+   for(const [k,l,h] of [['name','品牌名称','新建请输入新名称，留空保存解除当前工程绑定'],['colors','品牌色','强调、背景、文字，如 #008866 #102338 #FFFFFF'],['font','本机字体','例如 Microsoft YaHei'],['logo','标志原文件','本机 PNG、JPG 或 WebP 路径，品牌定版时使用'],['refs','人物、商品、地点引用库','名称=形象、规格、场景或本机参考图路径，多项用分号隔开'],['guide','视觉规范','构图、色彩、光影、禁用元素，如金色逆光、左侧留白']]){
+    fields[k]=crInput(el(panel,'label',l),h)
+   }
+   function show(b){for(const k in fields)fields[k].value=k==='colors'?(b.colors||[]).join(' '):b[k]||''}
+   function draw(){
+    select.textContent='';el(select,'option','新建或不绑定品牌').value=''
+    for(const b of data.profiles)el(select,'option',b.name).value=b.name
+    select.value=data.current.name||'';show(data.current)
+    label.textContent='品牌视觉记忆 · '+(data.current.name||'选填')
+    info.textContent=data.index+' 条动效名称索引 · 当前品牌 '+data.learned+' 个序列的终稿记录'
+   }
+   select.onchange=()=>show(data.profiles.find(b=>b.name===select.value)||{})
+   draw()
+   el(panel,'small','同名保存会更新共用规范，绑定当前工程。品牌色、字体和规范参与 Codex 决策，标志路径仅本机使用。')
+   const save=el(panel,'button','保存品牌并应用')
+   save.onclick=async()=>{
+    save.disabled=true
+    try{
+     const x={op:'save'}
+     for(const k in fields)x[k]=fields[k].value.trim()
+     data=await api('/visual-memory',x);draw();info.textContent+=' · 已保存'
+    }catch(e){info.textContent=e.message}finally{save.disabled=false}
+   }
+  }catch(e){loaded=false;info.textContent=e.message}
+ }
+}
+let branching=false
+const variantHints={
+ 多语言改编:'输入目标语言，如英语。复制序列并翻译台词，保留原音，后续在旁白制作中选择音色。',
+ 自由描述:'写下开场、情绪、转场、必留内容和结尾。',
+ 电影叙事:'例如远景交代环境，逐步推近人物，保留表演停顿。',
+ 商业宣传:'例如痛点开场，展示产品与结果，品牌收尾。',
+ 高级品牌广告:'例如减少快切，用材质特写、克制推镜和留白。',
+ 快节奏卡点:'例如鼓点处换景，副歌加速，台词保持完整。',
+ 情绪氛围:'例如从安静到热烈，高潮后留一拍。',
+ 纪录片:'例如保留现场原声、人物停顿和自然动作。',
+ 剧情反转:'例如前段隐藏线索，反转处切人物反应。',
+ 短视频爆款:'例如前三秒展示结果，随后快速交代过程。',
+ 产品种草:'例如先展示使用场景，再突出细节和体验。',
+ 知识科普:'例如分步骤展示，关键结论留足阅读时间。',
+ 极简高级:'例如保持画面留白，减少转场和冗余镜头。',
+ 动画演绎:'例如用已有动画解释原理，在重点处停留。',
+ 参考视频风格:'请说明沿用参考片的哪些部分，例如仅参考节奏。',
+ 更改画幅比例:'请输入横屏、竖屏或方形、比例与分辨率，例如竖屏 9:16 1080×1920，可补充主体位置。'
+}
+function cutStyles(d,v){
+ return [['',v?'继承当前剪辑风格':'AI 自动判断'],...Object.keys(variantHints).filter(k=>v||!['更改画幅比例','多语言改编'].includes(k)).map(k=>[k,k]),...(d.rhythms||[]).map(z=>[z.id,z.name])]
+}
+function styleHint(sel,v){return variantHints[sel.value]||(sel.value?'说明如何使用本机保存的节奏。':v?'写下新版本要求，例如突出产品细节，保留现场原声。':'描述剪辑风格、必留台词、删减段落与转场。')}
+function variantForm(top,d){
+ const toggle=el(top,'button','＋ 生成其他剪辑版本'),box=el(top,'article',null)
+ box.hidden=true;toggle.onclick=()=>box.hidden=!box.hidden
+ const style=crSelect(el(box,'label','剪辑风格'),cutStyles(d,true))
+ el(box,'small','基于当前剪点调整景别，缩短时选取连续片段。改画幅采用主画面居中铺满、上层等比适配，字幕需检查。')
+ const clock=crInput(el(box,'label','目标时长 · '+fpsLabel()),'留空继承 · 时:分:秒:帧')
+ const note=el(el(box,'label','版本要求'),'textarea',null);note.rows=3;note.maxLength=1200;note.style.width='100%'
+ const result=el(box,'small',''),submit=el(box,'button','生成新版本');submit.className='primary'
+ el(box,'small','将新建序列执行剪辑操作，不影响当前序列。')
+ let timer=0,serial=0
+ function update(){
+  clearTimeout(timer);const i=++serial;note.placeholder=styleHint(style,true)
+  result.textContent='';submit.disabled=false
+  if(style.value!=='更改画幅比例')return
+  submit.disabled=true
+  timer=setTimeout(async()=>{try{const r=await api('/variant',{op:'preview',request:note.value})
+   if(i===serial){result.textContent='识别结果 · '+r.size;submit.disabled=false}
+  }catch(e){if(i===serial)result.textContent=e.message}},450)
+ }
+ style.onchange=note.oninput=update;update()
+ submit.onclick=()=>run(async()=>{
+  if(branching)return
+  const frames=clock.value.trim()?cutFrames(clock.value):0
+  if(clock.value.trim()&&!frames)throw Error('请填写有效目标时长')
+  if(style.value==='多语言改编'&&!note.value.trim())throw Error('请填写目标语言')
+  if(!style.value&&!frames&&!note.value.trim())throw Error('请填写版本要求或选择风格')
+  await studioFlush()
+  if(style.value!=='更改画幅比例')await authorizeAstra('low')
+  branching=true;submit.disabled=true;result.textContent='正在读取当前序列并制作新版本…'
+  try{
+   const out=await api('/variant',{op:'create',version:s.version,style:style.value,label:style.selectedOptions[0].text,request:note.value,frames})
+   window.alert(out.message);location.reload()
+  }catch(e){result.textContent=e.message}finally{branching=false;submit.disabled=false}
+ })
+}
+
 // Native cuts are read only until an explicit, snapshot-bound commit.
 function directorPanel(top,d,fileBtn){
  const origin=scope
@@ -60,10 +156,61 @@ function directorPanel(top,d,fileBtn){
  if(d.source&&pref.source===d.source&&pref.applied===(d.directorDraft||'')&&['original','panel'].includes(pref.script))script.value=pref.script
  const folder=crInput(el(form,'label','本地原素材目录'),'粘贴本地素材文件夹路径（含子文件夹）')
  folder.value=(pref.baseFolder===d.sourceFolder?pref.folder:null)??d.sourceFolder??''
+ visualBrand(form)
  section('02','导演要求')
  const note=el(form,'textarea',null);note.setAttribute('aria-label','导演要求')
  note.placeholder='描述节奏、必留台词、删减段落和转场。例如先听到地点再切外景，片尾保留原声。'
  note.rows=3;note.maxLength=2400;note.value=pref.note||''
+ const area=el(form,'div',null);form.insertBefore(area,src)
+ el(area,'b','参考视频（选填）')
+ const file=el(area,'input',null);file.type='file';file.hidden=true;file.accept='.mp4,.mov,.m4v,.avi,.webm,.mkv'
+ const choose=el(area,'button','＋ 上传参考视频');choose.onclick=()=>file.click()
+ const refBox=el(area,'div',null);refBox.hidden=true
+ const filename=el(refBox,'small',''),remove=el(refBox,'button','移除')
+ const depth=menu(refBox,'分析精度',[['auto','AI 自动判断'],['low','章节'],['medium','主要镜头'],['high','细致拉片']])
+ const goal=crInput(refBox,'参考要求，如仅参考节奏，或保留结构替换商品。留空由 AI 判断');goal.maxLength=350
+ const assets=el(refBox,'input',null);assets.type='file';assets.accept='.jpg,.jpeg,.png,.webp,.mp4,.mov,.webm,.mkv';assets.multiple=true;assets.hidden=true
+ const pick=el(refBox,'button','＋ 上传替换素材（选填）');pick.onclick=()=>assets.click()
+ const names=el(refBox,'small','商品、人物、LOGO 或视频，最多 6 个')
+ const drop=el(refBox,'button','清空替换素材');drop.hidden=true
+ const keep=crCheck(refBox,'保存到本机剪辑节奏库',false)
+ const analyze=el(refBox,'button','分析参考视频'),result=el(refBox,'div',null)
+ result.style.cssText='white-space:pre-wrap;max-height:230px;overflow:auto'
+ const refKey='director.reference.'+origin
+ let recipe=null
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(refKey)||'null')
+  if(saved?.recipe?.key&&saved.draft===(d.directorDraft||'')){
+   recipe=saved.recipe;goal.value=saved.goal;depth.value=saved.depth
+   filename.textContent=saved.name;choose.textContent='更换';refBox.hidden=false
+   names.textContent=saved.names;result.textContent=saved.summary+'\n已恢复本次分析，当前脚本优先。修改参考设置需重新选择参考视频。'
+  }
+ }catch(_){}
+ function invalidate(){try{sessionStorage.removeItem(refKey)}catch(_){}recipe=null;result.textContent='';state()}
+ assets.onchange=()=>{names.textContent=Array.from(assets.files).map(f=>f.name).join('、');drop.hidden=!assets.files.length;invalidate()}
+ drop.onclick=()=>{assets.value='';assets.onchange()}
+ file.onchange=()=>{const f=file.files[0];refBox.hidden=!f;choose.textContent=f?'更换':'＋ 上传参考视频';filename.textContent=f?.name||'';invalidate()}
+ remove.onclick=()=>{file.value='';goal.value='';drop.onclick();file.onchange()}
+ for(const c of [goal,depth,keep])c.addEventListener('input',invalidate)
+ analyze.onclick=()=>run(async()=>{
+  invalidate()
+  const f=file.files[0]
+  if(!f){result.textContent='请重新选择参考视频';return}
+  if(assets.files.length>6||[f,...assets.files].some(a=>a.size>512*1024*1024)){result.textContent='最多6个替换文件，单文件不超过512 MB，参考片不超过5分钟';return}
+  if(!await studioConfirm('原片本地临时分析，替换素材在本机项目缓存。发送脚本、创意、缩略图和时间数据给 Codex。相同分析优先复用缓存。继续？'))return
+  const inputs=[file,depth,goal,keep,analyze,choose,assets,pick,drop,remove];inputs.forEach(e=>e.disabled=true)
+  const time=Date.now(),tick=()=>result.textContent='参考分析中 · '+Math.floor((Date.now()-time)/1000)+' 秒'
+  tick();const id=setInterval(tick,1000)
+  try{
+   const keys=[]
+   for(const a of assets.files)keys.push((await api('/reference-cut',a,{'X-Name':encodeURIComponent(a.name),'X-Asset':'1'})).key)
+   recipe=await api('/reference-cut',f,{'X-Name':encodeURIComponent(f.name),'X-Level':depth.value,'X-Brief':encodeURIComponent(goal.value||note.value),'X-Assets':keys.join(','),'X-Save':keep.checked?'1':'0'})
+   if(keep.checked)el(style,'option',recipe.profile.name).value=recipe.profile.id
+   result.textContent=(recipe.cached?'复用分析 · ':'')+'已关联导演方案 · '+recipe.profile.count+' 段 · '+recipe.profile.median+' 秒中位时长\n'+recipe.profile.note+'\n'+recipe.shots
+   try{sessionStorage.setItem(refKey,JSON.stringify({recipe,draft:d.directorDraft||'',goal:goal.value,depth:depth.value,name:f.name,names:names.textContent,summary:result.textContent}))}catch(_){}
+  }catch(e){result.textContent=e.message+' · 已有脚本可直接继续'}
+  finally{clearInterval(id);inputs.forEach(e=>e.disabled=false);state()}
+ })
  const pair=el(form,'div',null);pair.className='deskPair'
  const preserve=crCheck(form,'保留序列已有音轨，只改画面',pref.preserve===true)
  const cutMode=menu(form,'剪辑模式',[['quick','快速AI剪辑 · 编排完成直接铺排'],['focus','精细AI剪辑 · 一次重点检查'],['deep','深度AI剪辑 · 一次逐镜复核']])
@@ -74,9 +221,12 @@ function directorPanel(top,d,fileBtn){
  clock.value=pref.adaptive?pref.time||'':''
  clock.onfocus=()=>clock.select()
  const options=el(form,'div',null);options.className='deskPair'
- const style=menu(options,'剪辑节奏',[['','自由节奏'],...(d.rhythms||[]).map(v=>[v.id,v.name])])
+ const style=menu(options,'剪辑风格',cutStyles(d,false))
+ form.insertBefore(options,pair)
+ const hint=()=>note.placeholder=styleHint(style,false)
+ style.onchange=hint
  if(Array.from(style.options).some(o=>o.value===pref.style))style.value=pref.style
- const model=el(options,'div',null);effortUI(model,11)
+ hint();const model=el(options,'div',null);effortUI(model,11)
  function remember(){
   try{sessionStorage.setItem(key,JSON.stringify({folder:folder.value,baseFolder:d.sourceFolder,note:note.value,adaptive:true,preserve:preserve.checked,time:clock.value,baseTime:d.targetFrames,style:style.value,script:script.value,source:d.source,applied:d.directorDraft||''}))}catch(_){}
  }
@@ -87,13 +237,13 @@ function directorPanel(top,d,fileBtn){
  const valid=()=>origin===scope&&wrap.isConnected
  let timer,active='',busy=false,autoKey=''
  function state(){
-  start.disabled=busy||!d.shots.length
+  start.disabled=busy||(!d.shots.length&&!recipe?.story?.length)
   upload.disabled=busy
   recent.disabled=busy
   for(const input of form.querySelectorAll('input,textarea,select'))input.disabled=busy
 
   manual.disabled=busy||s.directorMode!=='review'
-  help.textContent=busy?'正在处理，请保持导演页打开和目标序列不变。':!d.shots.length?'请先上传脚本。':!folder.value.trim()?'可在方案确认时补填素材目录。':'引用原片写入当前序列，在 Premiere 节目监视器审片。'
+  help.textContent=busy?'正在处理，请保持导演页打开和目标序列不变。':!d.shots.length&&!recipe?.story?.length?'上传脚本，或分析参考片重构分镜。':!folder.value.trim()?'可在方案确认时补填素材目录。':'引用原片写入当前序列，在 Premiere 节目监视器审片。'
  }
  folder.oninput=state
  const call=(op,extra={})=>creation('director'+op,extra)
@@ -258,6 +408,16 @@ function directorPanel(top,d,fileBtn){
     const title=el(line,'strong',label+'　');title.style.color='#86e9cd'
     el(line,'span',value)
    }
+   const production=(p.scenes||[]).filter(v=>v.production)
+   if(production.length){
+    const methods=el(body,'details',null)
+    el(methods,'summary','逐镜制作建议 · '+production.length+' 镜（首次铺排不等待生成）')
+    for(const v of production)el(methods,'div',(v.scene||'')+' / '+v.shot+' / '+(v.segment||'')+' · '+v.production)
+   }
+   if(recipe){
+    const summary=el(body,'p',p.referenceSummary);summary.style.whiteSpace='pre-wrap'
+    if(!d.shots.length)el(body,'p',recipe.story.map(v=>v.id+' '+v.desc+' '+v.line).join(' / '))
+   }
    const path=crInput(el(body,'label','原素材目录'),'粘贴本机文件夹路径')
    path.value=folder.value
    const correction=el(el(body,'label','修改要求'),'textarea',null)
@@ -277,7 +437,11 @@ function directorPanel(top,d,fileBtn){
    await studioFlush()
    if(!astraAllowed)await authorizeAstra()
    const frames=clock.value.trim()?cutFrames(clock.value):0
-   const params={mode:cutMode.value,graphics:true,score:!preserve.checked,preserve:preserve.checked,original:script.value==='original',request:note.value,frames,style:style.value}
+   const rhythmOnly=/[只仅].{0,6}(节奏|快慢|剪点)/.test(note.value+' '+goal.value)
+   const ref=recipe?(rhythmOnly?recipe.rhythm:recipe.profile.note):''
+   const request=[note.value,style.value?'剪辑风格 '+style.selectedOptions[0].text:'',ref?'参考策略（用户最新要求和本片脚本优先）'+ref:''].filter(Boolean).join('\n')
+   if(request.length>2400)throw Error('合并参考策略后超过2400字，请精简导演要求')
+   const params={reference:recipe?.key||'',rhythmOnly,mode:cutMode.value,graphics:true,score:!preserve.checked,preserve:preserve.checked,original:script.value==='original',request,frames,style:style.value}
    remember();busy=true;state();clearTimeout(timer)
    let revision=''
    while(valid()){
@@ -288,7 +452,7 @@ function directorPanel(top,d,fileBtn){
     clearInterval(ticker)
     if(!valid())return
     summary.textContent='等待方案确认 · 尚未检索'
-    const choice=await confirmPlan(p)
+    p.referenceSummary='参考策略 · '+ref+'\n'+p.rhythm;const choice=await confirmPlan(p)
     if(!valid())return
     if(!choice){busy=false;state();summary.textContent='方案未确认 · 未开始检索';return}
     if(choice.revision){revision=choice.revision;continue}

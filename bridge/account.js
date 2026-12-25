@@ -1,4 +1,5 @@
 // Codex owns the full web sign-in flow. No URL, secret or identity is returned here.
+let serviceFailures=0
 let loginReady=false,loginCheck=null,checkedAt=0,loginTimer=0
 function lockPanel(){
  loginReady=false
@@ -38,12 +39,41 @@ function checkLogin(retry=false){
   if(!info.ok&&(info.state==='signed_out'||(retry&&['pending','retry'].includes(info.state)))){
    info=await api('/account/login',{action:retry?'retry':'auto'},{'X-Director':'panel'})
   }
-  return showAccount(info)
- })().catch(()=>showAccount({ok:false,state:'error',message:'无法连到登录服务。请点击扩展上方的「重连」，再检测账号。'}))
+  serviceFailures=0;return showAccount(info)
+ })().catch(async()=>{
+  let offline=false
+  try{await fetch('/health',{cache:'no-store'})}catch(_){offline=true}
+  if(offline&&embedded&&++serviceFailures<=3)window.parent.postMessage('recover-service','*')
+  return showAccount({ok:false,state:'error',message:offline&&embedded&&serviceFailures<=3?'正在恢复后台服务，第 '+serviceFailures+' 次。保留当前输入。':'请双击扩展顶部的启动，或检查本机运行环境。'})
+ })
  .finally(()=>{controls.forEach(e=>e.disabled=false);loginCheck=null})
  return loginCheck
 }
-$('chatLogin').onclick=$('recheckLogin').onclick=()=>checkLogin()
+async function inspectDesk(action){
+ if(loginCheck)await loginCheck
+ clearTimeout(loginTimer)
+ const locked=!loginReady
+ if(locked){text('accountTitle','正在恢复 Codex 连接');text('envNote','定位 Windows 应用包、验证登录并检查本机组件…')}
+ $('pickCli').disabled=$('recheckLogin').disabled=true
+ loginCheck=(async()=>{
+  try{
+   const r=await api('/environment',{action},{'X-Director':'panel'})
+   const summary=[r.ok?'✓ Codex · '+r.source:'Codex · '+r.message,...Object.entries(r.components).map(([k,v])=>(v?'✓ ':'需检查 · ')+k)].join('\n')
+   showAccount(r)
+   if(!r.ok)text('envNote',summary)
+   else if(!locked){const box=openBox('本机环境自检');el(box,'p',summary).style.whiteSpace='pre-wrap'}
+  }catch(e){if(locked)text('envNote',e.message);else say(e.message);loginTimer=setTimeout(()=>checkLogin(),3000)}
+  finally{loginCheck=null;$('pickCli').disabled=$('recheckLogin').disabled=false}
+ })()
+ return loginCheck
+}
+$('pickCli').onclick=()=>inspectDesk('choose')
+$('recheckLogin').onclick=()=>inspectDesk('scan')
+const inspectButton=el($('chatLogin').parentNode,'button','环境自检')
+inspectButton.style.cssText='font-size:12px;padding:4px 8px'
+$('head').style.flexWrap='wrap'
+inspectButton.onclick=()=>{if(!work&&$('modal').hidden)inspectDesk('scan');else say('请先完成当前操作再自检')}
+$('chatLogin').onclick=()=>checkLogin()
 $('signIn').onclick=()=>checkLogin(true)
 window.addEventListener('focus',()=>{if(!loginReady||Date.now()-checkedAt>10000)checkLogin()})
 lockPanel()

@@ -8,11 +8,11 @@ FILES=['AGENTS.md','SKILL.md','install.cmd','install-skill-only.cmd','安装说�
 FILES+=['references/'+name for name in 'edit-recipes.md learning.md creative.md premiere.md relay.md production.md run.md stylekit.md 方卡收束.json 方卡数据.json 方卡章节.json'.split()]
 FILES+=['scripts/'+name for name in 'director.py media.py seek.py stylekit.py'.split()]
 FILES+=['bridge/'+name for name in '''
- account.js adaptive.py analysis_worker.py animation.js astra.py budget.py audio.html audio.js bind.py captions.py cast.py check.py
+ account.js adaptive.py analysis_worker.py animation.js astra.py budget.py audio.html audio.js bind.py captions.py cast.py check.py project_chat.py
  clockrate.py clone_worker.py contexts.py creative.js creative.py desk.html direct.py addon.py cut_learning.py cut_memory.py cut_evidence.py fastcut.py layers.py director_flow.py dialogue_sync.py director_gate.py director_ui.js edit_recipe.py finish.py ime.ps1
- init_review.py make_review.py mcp.py motion.cjs motion.py particles.js relay.js relay.py return_asset.py review.py runtime.cmd scene3d.js
- setup_director.py deploy_check.py shot_media.js shot_media.py sign_in.py sound.py sound_design.py speak.ps1 start_review.py
- studio.html studio.js studio.py template.html timeline.py voiceclone.py workflow.html workflow.py xmlbuild.py
+ init_review.py make_review.py mcp.py motion.cjs remotion-card.cjs studio_launch.py studio-local.cjs studio-entry.jsx continuity.py motion.py motion_art.js reference_cut.py variants.py visual_memory.py shot_index.json particles.js relay.js relay.py return_asset.py review.py runtime.cmd scene3d.js
+ setup_director.py environment.py deploy_check.py shot_media.js shot_design.py shot_media.py sign_in.py sound.py sound_design.py speak.ps1 start_review.py
+ story_tools.py studio.html studio.js studio.py template.html timeline.py voiceclone.py workflow.html workflow.py xmlbuild.py
  cep/bridge.jsx cep/index.html cep/launch.vbs cep/CSXS/manifest.xml
 '''.split()]
 

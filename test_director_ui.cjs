@@ -5,6 +5,7 @@ class Element{
  constructor(tag,text){Object.assign(this,{tag,textContent:text,style:{},value:'',isConnected:true,options:[]});all.push(this)}
  set id(v){map[v]=this}
  setAttribute(){}
+ insertBefore(child,anchor){assert(child instanceof Element && anchor instanceof Element);return child}
  scrollIntoView(){}
  addEventListener(){}
  querySelectorAll(){return []}

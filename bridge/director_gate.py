@@ -17,6 +17,14 @@ def mode(w):
  if any(f.is_file() for f in keys(w)):return 'manual'
  return 'review' if (w.d/'director-native.json').is_file() else 'first'
 
+def external_media(w):
+ # A Codex-created cut can already exist in Premiere without a panel-native
+ # director checkpoint. This only enables the single-shot return panel.
+ if not getattr(w,'target',None) or not any(r[0]=='V1' for r in getattr(w,'clips',[])):return False
+ import project_chat
+ try:return project_chat.record(project_chat.workspace(w)).get('source')=='codex'
+ except (OSError,ValueError):return False
+
 def allow(w,path,op=''):
  state=mode(w)
  if not state:return
@@ -25,7 +33,12 @@ def allow(w,path,op=''):
   check(not director,'该工程已进入人工精修。请新建 Premiere 工程才能重新导演剪辑')
  if state!='first':return
  allowed={'/studio':['get'],'/studio-upload':['script'],'/decision':['check']}
- check(director or path=='/ime' or op in allowed.get(path,[]),'请先在 Codex 导演完成原片粗剪并写入当前序列')
+ if path in ('/relay','/studio','/open-remotion','/motion') and external_media(w):
+  allowed['/relay']=['open','reserve','sync','adopt','replace']
+  allowed['/motion']=['studioPreview','apply']
+  allowed['/studio'].append('composeBrief')
+  if path=='/open-remotion':return
+ check(director or path in ('/ime','/reference-cut') or op in allowed.get(path,[]),'请先在 Codex 导演完成原片粗剪并写入当前序列')
 
 def synced(w,draft,rev,tracks):
  import edit_recipe

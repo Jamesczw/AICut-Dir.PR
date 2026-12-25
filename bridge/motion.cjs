@@ -18,12 +18,14 @@ async function render(){
  const helpers=lower.slice(lower.indexOf('const clamp ='),lower.indexOf('const tIn ='))
  if(!helpers.includes('function fit'))throw Error('Lower Thirds template incompatible')
  await page.addScriptTag({content:'window.mg=(()=>{'+mg.replace(/^export /gm,'')+';return {spring,ease,hash}})();window.lt=(()=>{const ctx=document.querySelector("canvas").getContext("2d");'+helpers+';return {move,fit,ease}})()'})
- if(['gather','disperse','warp','photo3d'].includes(p.kind)){
+ let productModule
+ if(['gather','disperse','warp','photo3d','product'].includes(p.kind)||p.sequence?.some(s=>s.visual==='product')){
   const lib=path.resolve(base,'../particles/node_modules/three/build')
   const uri=t=>'data:text/javascript;base64,'+Buffer.from(t).toString('base64')
   const core=uri(read(path.join(lib,'three.core.min.js')))
   const src=uri(read(path.join(lib,'three.module.min.js')).replaceAll('./three.core.min.js',core))
-  if(p.kind==='photo3d'){
+  if(p.kind==='product'||p.sequence)productModule=src
+  else if(p.kind==='photo3d'){
    const photo='data:image/png;base64,'+fs.readFileSync(p.texture).toString('base64')
    await page.addScriptTag({path:path.join(__dirname,'scene3d.js')})
    await page.evaluate(async ({p,src,photo})=>window.installPhotoScene(p,src,photo),{p,src,photo})
@@ -32,11 +34,21 @@ async function render(){
    await page.evaluate(async ({p,src})=>window.installParticles(p,src),{p,src})
   }
  }
+ await page.addScriptTag({path:path.join(__dirname,'motion_art.js')})
+ const images={}
+ for(const [key,file] of [['plate',p.plate&&'plate.bin'],['asset',p.hasAsset&&'asset.png']]){
+  if(!file)continue
+  const b=fs.readFileSync(path.join(path.dirname(process.argv[2]),file))
+  const mime=b[0]===255?'jpeg':b[0]===82?'webp':'png'
+  images[key]='data:image/'+mime+';base64,'+b.toString('base64')
+ }
+ await page.evaluate(img=>window.installArtwork(img),images)
+ if(productModule)await page.evaluate(({p,src,img})=>window.installProduct(p,src,img),{p,src:productModule,img:images.asset})
  await page.evaluate(({p,duration})=>{
   const clock={s:0}
   const tl=gsap.timeline({paused:true}).to(clock,{s:duration,duration,ease:'none'},0)
   window.__timelines={main:tl}
-  const c=document.getElementById('scene'),g=c.getContext('2d'),family='Microsoft YaHei'
+  const c=document.getElementById('scene'),g=c.getContext('2d'),family=p.font||'Microsoft YaHei'
   const {fit,move}=lt, clamp=x=>Math.min(1,Math.max(0,x))
   const color=p.accent,ink=p.ink,main=p.text.trim(),sub=p.sub.trim()
   function panel(x,y,w,h,r,fill){g.fillStyle=fill;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -52,27 +64,34 @@ async function render(){
    if(Math.abs(clock.s-t)>.045)throw Error('HyperFrames seek mismatch '+clock.s+'/'+t)
    const q=p.motion==='static'?0.7:clock.s/(duration-1/p.fps),a=move(q,0,p.tempo),end=1-move(q,.81,.19,lt.ease.in),z=mg.spring(q*2.5,3,.63)
    const opacity=p.motion==='static'?1:Math.min(a,end)
-   const rows=lines(main),height=rows.length*108+(sub?80:0)+92
-   const y=Math.max(height/2+115,Math.min(1720-height/2,1920*p.y))
+   const rows=lines(main),height=p.identity?156+Math.min(560,74*(p.identity.length-1)):rows.length*108+(sub?80:0)+92
+   const y=p.labels?960:Math.max(height/2+115,Math.min(1720-height/2,1920*p.y))
    g.resetTransform();g.clearRect(0,0,p.width,p.height)
+   window.drawBackdrop(g,p,frame/(p.frames-1))
+   if(p.sequence){
+    window.paintSequence({g,p,panel,text,t:frame/p.frames})
+    return c.toDataURL('image/png').split(',')[1]
+   }
    if(window.paintScene){window.paintScene(g,frame);return c.toDataURL('image/png').split(',')[1]}
    if(window.paintParticles){
-    window.paintParticles(g,frame)
+    window.paintParticles(g,frame);window.assetBadge(g,p)
     if(p.kind!=='warp'||!main)return c.toDataURL('image/png').split(',')[1]
    }
    g.save();g.globalAlpha=opacity
-   const unit=Math.min(p.width/1080,p.height/1050)
-   g.translate(p.width/2,Math.max((height/2+52)*unit,Math.min(p.height-(height/2+52)*unit,p.height*y/1920)))
+   const fullArt=['bars','trend','route','timeline','custom','ambient','hud','reaction','brand','product','wipe','comic','emotion','caption'].includes(p.kind)
+   const unit=Math.min(p.width/1080,p.height/Math.max(1050,fullArt||p.labels?1050:height+215))
+   g.translate(p.width/2,p.labels||fullArt?p.height/2:Math.max((height/2+(p.fine?160:52))*unit,Math.min(p.height-(height/2+(p.fine?160:52))*unit,p.height*y/1920)))
    g.scale(unit,unit)
-   if(p.opaque){
+   if(p.opaque&&!p.studio){
     g.fillStyle='#0c1929';g.fillRect(-p.width/unit,-p.height/unit,2*p.width/unit,2*p.height/unit)
     let zoom=1+.09*(p.push?frame/p.frames:1-frame/p.frames);g.scale(zoom,zoom)
     g.strokeStyle=color;g.lineWidth=2
     for(let i=0;i<9;i++){g.beginPath();g.ellipse(120,-80,700+i*22,620+i*16,0,2.62,5.59);g.stroke()}
    }
-   if(p.motion==='slide')g.translate(-185*(1-a)+90*(1-end),0)
-   if(p.motion==='rise')g.translate(0,125*(1-a)-48*(1-end))
-   if(p.motion==='pop'){let scale=.7+.3*z;g.scale(scale,scale)}
+   if(p.kind==='wipe')g.globalAlpha=1
+   else if(p.motion==='slide')g.translate(-185*(1-a)+90*(1-end),0)
+   if(p.kind!=='wipe'&&p.motion==='rise')g.translate(0,125*(1-a)-48*(1-end))
+   if(p.kind!=='wipe'&&p.motion==='pop'){let scale=.7+.3*z;g.scale(scale,scale)}
    g.shadowColor='#02091870';g.shadowBlur=15;g.shadowOffsetY=6
    if(p.sparks){
     for(let i=0;i<28;i++){
@@ -81,7 +100,27 @@ async function render(){
      g.rotate(angle);panel(-7,-2,6+14*mg.hash(i),4,2,color);g.restore()
     }
    }
-   if(p.kind==='lower'){
+   if(window.drawArt({g,p,q,a,unit,panel,text,main,sub,clamp})){
+    // Specialized illustration or nameplate.
+   }else if(p.kind==='flow'||p.kind==='tree'){
+    const tree=p.kind==='tree',n=p.labels.length
+    const pos=i=>tree?(i===0?[0,-140]:[(i-n/2)*900/(n-1),110]):[0,(i-(n-1)/2)*148]
+    g.shadowBlur=0;g.shadowOffsetY=0
+    p.labels.forEach((label,i)=>{
+     const k=Math.max(0,Math.min(1,q*n*1.5-i))
+     if(!k)return
+     const [x,y]=pos(i),w=tree&&i?850/(n-1):650
+     g.save();g.globalAlpha*=k
+     if(i){
+      const [u,v]=pos(tree?0:i-1)
+      g.strokeStyle=color;g.lineWidth=6;g.beginPath();g.moveTo(u,v+48);g.lineTo(u,(y+v)/2);g.lineTo(x,(y+v)/2);g.lineTo(x,y-54);g.stroke()
+      g.fillStyle=color;g.beginPath();g.moveTo(x-12,y-66);g.lineTo(x+12,y-66);g.lineTo(x,y-48);g.fill()
+     }
+     g.translate(x,y+16*(1-k));panel(-w/2,-48,w,96,22,i?'#142941':color)
+     text(label,0,0,43,w-30,i?ink:'#102338','center',1);g.restore()
+    })
+    if(sub)text(sub,0,tree?222:((n-1)*74+112),35,890,ink,'center',1)
+   }else if(p.kind==='lower'){
     const left=-460,h=height-15,top=-h/2
     panel(left,top,920,h,18,'rgba(9,19,34,.92)')
     panel(left,top,12,h,6,color)
@@ -113,6 +152,10 @@ async function render(){
      })
     })
     if(sub)text(sub,0,rows.length*62+52,46,825,ink,'center',5)
+   }
+   if(p.fine){
+    const bottom=p.kind==='card'?height/2+62:p.kind==='kinetic'||p.kind==='title'?rows.length*62+125:272
+    text(p.fine,0,bottom,31,816,ink,'center',4)
    }
    g.restore()
    return c.toDataURL('image/png').split(',')[1]

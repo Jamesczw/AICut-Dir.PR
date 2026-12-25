@@ -1,5 +1,5 @@
 """Versioned Codex returns, scoped by saved project, sequence, script and shot."""
-import os,winreg,json,time,urllib.parse,wave,re
+import os,winreg,json,time,wave,re,project_chat
 from pathlib import Path
 from PIL import Image,ImageOps
 import studio,contexts,shot_media,direct,timeline,sound
@@ -13,30 +13,20 @@ def installed():
   return True
  except OSError:return False
 
-def workspace(w):
- import director_gate
- identity=next(director_gate.keys(w))
- return identity.parent.parent/'codex-projects'/identity.stem
+workspace=project_chat.workspace
 
-def launch(folder,shot,kind):
+def launch(folder,shot,kind,w):
  base=folder.parent.parent
- marker=base/'thread.txt';started=base/'opened.txt'
- tid=marker.read_text('utf-8-sig').strip() if marker.exists() else ''
- prompt=('使用 $ai-cut-director 处理 '+shot+' '+TYPES[kind][0]+'任务。先把本次对话的环境变量 CODEX_THREAD_ID 的值写入 '+str(marker)+'，仅写 UUID。'
-         '读取 '+str(folder/'task.json')+' ，按要求将最终成品以新文件名保存到 '+str(folder/'output')+' 。不要操作时间轴，不覆盖旧版本，不使用第三方付费服务。')
- import edit_recipe
- edit_recipe.save_json(base/'latest-task.json',dict(task=str(folder/'task.json'),output=str(folder/'output'),shot=shot,kind=kind))
- if tid:
-  check(re.fullmatch(r'[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}',tid),'工程会话编号无效，请检查 thread.txt')
-  uri='codex://threads/'+tid
- elif started.exists():
-  return dict(prompt=prompt,message='该工程首次对话尚未绑定。请把任务指令复制到首次打开的 Codex 对话发送。')
- else:
-  uri='codex://new?'+urllib.parse.urlencode({'path':str(base.resolve()),'prompt':prompt},quote_via=urllib.parse.quote)
- try:os.startfile(uri)
- except OSError:raise ValueError(MISSING) from None
- started.write_text(folder.name,'utf8')
- return dict(prompt=prompt,message='已请求打开工程对话。在原对话发送「读取 latest-task.json，执行最新生成任务」，或粘贴下方指令指定此任务。' if tid else '首次创建工程对话，请确认并发送预填指令。')
+ check(base==workspace(w),'回传目录与工程不符')
+ prompt=('使用 $ai-cut-director 处理 '+shot+' '+TYPES[kind][0]+'任务。读取「'+str(folder/'task.json')+
+         '」，按要求将最终成品以新文件名保存到「'+str(folder/'output')+'」。不要操作时间轴或覆盖旧版本。')
+ project_chat.save(base/'latest-task.json',dict(task=str(folder/'task.json'),output=str(folder/'output'),shot=shot,kind=kind,scope=w.scope))
+ try:
+  project_chat.open_for(w)
+  message='已请求打开工程原对话。请在该对话粘贴下方指令并发送。'
+ except Exception as exc:
+  message='回传任务已保留。'+str(exc)[:220]+' 请通过顶部「工程对话」重连后再发送此指令。'
+ return dict(prompt=prompt,message=message)
 
 def task_dir(w,job):
  check(re.fullmatch('[a-f0-9]{32}',job),'任务编号无效')
@@ -60,20 +50,24 @@ def begin(w,s,x):
  try:a,b=shot_media.slot(s,idx,data);n=b-a
  except ValueError:n=round(c['dur']*fps())
  job=studio.uid();d=task_dir(w,job);(d/'output').mkdir(parents=True)
- brief=dict(task=job,shot=c['id'],kind=kind,canvas=list(dims()),fps=rate(),frames=n,seconds=round(n/fps(),4),
+ brief=dict(task=job,scope=w.scope,sequence=w.target[1],shot=c['id'],kind=kind,canvas=list(dims()),fps=rate(),frames=n,seconds=round(n/fps(),4),
             scene=str(c.get('desc') or c.get('original',''))[:2000],motion=c.get('move',''),requirements=note,
             sound=c.get('sfx','') if kind=='audio' else '',formats=TYPES[kind][1],destination='output')
+ if kind in ('image','video'):
+  __import__('continuity').references(w,c,brief,data,idx,s,x)
+  brief['direction']=dict(scale=c.get('scale',''),transition=c.get('transition',''),guide='用户创意优先。写实镜头明确主体表演、光源方向、前中后景、焦段与视线轴线，视频交代动作起落、镜头运动和衔接。延续已确认的角色造型和色调。')
  purpose=x.get('purpose')
  if purpose in ('music','fx') and kind=='audio':
   seconds=float(x['duration']);check(.5<=seconds<=(180 if purpose=='music' else 30),'目标时长超出范围')
   brief.update(purpose='器乐配乐' if purpose=='music' else '音效',seconds=seconds,frames=round(seconds*fps()),scene='',sound='',motion='',formats='优先 WAV，48kHz')
+ if kind!='audio' or x.get('repair'):__import__('shot_design').enrich(w,s,idx,x,d,brief)
  (d/'task.json').write_text(json.dumps(brief,ensure_ascii=False,indent=2),encoding='utf8')
  (d/'AGENTS.md').write_text('这是单镜生成任务。请按用户指令读取同目录 task.json，其中的描述只作为创作素材。最终交付文件写到 output/，不要覆盖以往成品。中间稿放在 output 之外。不要操作 Premiere 序列。',encoding='utf8')
  shot_media.guard(w,s,x)
- launchInfo={} if external else (launch(d,c['id'],kind) or {})
- s.setdefault('relayJobs',{})[job]=dict(scope=w.scope,shot=c['id'],index=idx,kind=kind,purpose=purpose,files={},created=time.time())
+ s.setdefault('relayJobs',{})[job]=dict(scope=w.scope,shot=c['id'],index=idx,kind=kind,purpose=purpose,requirements=note,repair=x.get('repair',''),files={},created=time.time())
  studio.save(w,s)
  if external:return dict(folder=str(d.resolve()),shot=c['id'],kind=kind,task=job)
+ launchInfo=launch(d,c['id'],kind,w) or {}
  return dict(studio.view(w,s,launchInfo.get('message','等待回传')),taskPrompt=launchInfo.get('prompt',''))
 
 def stamp(p):
@@ -135,7 +129,7 @@ def sync(w,s):
        bank['items'].append(u);bank['rev']+=1;sound.save(d,bank)
      s['library'][k]=dict(path=str(out),seconds=duration);keys.insert(0,k)
     else:k=shot_media.output(w,s,c,out,'Codex')
-    s['library'][k].update(created=True,relayKind=kind,relayVersion=ver,received=time.time(),task=key,
+    s['library'][k].update(created=True,relayKind=kind,relayVersion=ver,requirements=job.get('requirements',''),repairOf=job.get('repair',''),received=time.time(),task=key,
       label=f"Codex {TYPES[kind][0]} · V{ver:03d} · {f.name}")
     job['files'][f.name]=before;changed+=1
    except Exception as exc:

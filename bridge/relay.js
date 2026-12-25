@@ -1,5 +1,5 @@
 // This workspace is a side panel, not an extra approval stage.
-const relayDrafts=new Map(),relayLabels={image:'图片',video:'视频',audio:'音频'}
+const repairDrafts=new Map(),referenceDrafts=new Map(),relayDrafts=new Map(),relayLabels={image:'图片',video:'视频',audio:'音频'}
 let relayBusy=false
 function relayPrompt(r){
  if(!r.taskPrompt)return
@@ -45,14 +45,27 @@ function drawRelay(box,d){
  chooser.value=j;chooser.onchange=()=>{studioIndex=+chooser.value;drawStudio()}
  if(!c)el(panel,'small','当前没有分镜，首次发起生成将创建 S01。已有脚本请先到「分镜脚本」上传。')
  const brief=el(panel,'textarea',null)
- brief.rows=3;brief.maxLength=1800;brief.placeholder='补充创作要求，也可以在 Codex 打开后填写'
+ brief.rows=3;brief.maxLength=1800;brief.placeholder='可写三视图、商品融合、故事板、延续动作、用于即梦等，留空参考当前分镜。'
  brief.style.cssText='display:block;box-sizing:border-box;width:100%;margin:9px 0'
  brief.value=relayDrafts.get(draftKey)||'';brief.oninput=()=>relayDrafts.set(draftKey,brief.value)
+ const refs=el(panel,'textarea',null);refs.placeholder='参考素材完整路径，每行一个，最多6个。在描述中写明各图用途。';refs.style.width='100%'
+ refs.value=referenceDrafts.get(draftKey)||'';refs.oninput=()=>referenceDrafts.set(draftKey,refs.value)
+ const from=el(panel,'small',''),cancel=el(panel,'button','解除原版本关联')
+ function refreshRepair(){const k=repairDrafts.get(draftKey);cancel.hidden=!k;from.textContent=k?'修改来源 · '+(d.library[k]?.label||k):''}
+ cancel.onclick=()=>{repairDrafts.delete(draftKey);refreshRepair()};refreshRepair()
+ if(c){
+  const details=el(panel,'details',null);el(details,'summary','AI 创作方案与提示词')
+  const text=el(details,'textarea',null);text.readOnly=true;text.style.width='100%';text.rows=7
+  const refresh=el(details,'button','更新提示词');refresh.onclick=async()=>{try{text.value=(await api('/studio',{op:'composeBrief',version:s.version,rev:d.rev,index:j,note:brief.value})).prompt}catch(e){text.value=e.message}}
+  details.ontoggle=()=>{if(details.open)refresh.click()}
+  el(details,'button','复制提示词',()=>{text.select();document.execCommand('copy')})
+ }
+ const linkFrames=crCheck(panel,'视频生成时提取相邻镜头首尾帧作参考（本机任务目录）',false)
  const actions=row(panel)
  for(const [kind,label] of Object.entries(relayLabels)){
   const btn=control(actions,'button','Codex 生成'+label,async()=>{
    statusStudio('正在打开 Codex…')
-   try{const r=await relayAPI('open',{kind,shot:id,index:j,brief:brief.value});relayUpdate(r,j);relayPrompt(r)}
+   try{const r=await relayAPI('open',{kind,shot:id,index:j,brief:brief.value,boundary:linkFrames.checked,repair:repairDrafts.get(draftKey)||'',refs:refs.value.split(/\r?\n/).map(t=>t.trim()).filter(Boolean)});relayUpdate(r,j);relayPrompt(r)}
    catch(e){
     statusStudio(e.message)
     const b=openBox('无法发起生成');el(b,'p',e.message)
@@ -61,7 +74,7 @@ function drawRelay(box,d){
   })
   btn.style.flex='1 1 115px'
  }
- el(panel,'small','同一工程共用一个 Codex 对话。首次确认发送，后续在原对话粘贴任务指令，成品自动回传。')
+ el(panel,'small','同一工程共用一个 Codex 对话。在原对话粘贴任务指令并发送，成品自动回传。')
  const head=row(box)
  el(head,'b',id+' · 回传候选')
  const refresh=control(head,'button','刷新落点与候选',()=>relaySync(true));refresh.style.marginLeft='auto'
@@ -76,6 +89,10 @@ function drawRelay(box,d){
   const file=d.library[key],audio=file.relayKind==='audio',card=el(box,'article',null)
   card.style.cssText='margin:12px 0;padding:12px;border:1px solid #374250;border-radius:10px;background:#191f27'
   const title=el(card,'b',file.label);title.style.overflowWrap='anywhere'
+  if(file.task){
+   el(card,'small','任务 '+file.task.slice(0,8)+' · '+(file.requirements||'无补充要求'))
+   el(card,'button','修改并重新生成',()=>{repairDrafts.set(draftKey,key);refreshRepair();brief.value=((file.requirements||'')+'\n保持其他内容不变，仅修改：').trim();brief.oninput();brief.focus()})
+  }
   const item=el(card,audio?'audio':file.relayKind==='image'?'img':'video',null)
   item.controls=true;item.preload='metadata';item.src=file.url
   item.style.cssText='display:block;width:100%;max-height:210px;object-fit:contain;background:#10151c;border-radius:6px;margin:10px 0'

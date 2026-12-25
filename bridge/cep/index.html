@@ -62,10 +62,16 @@ function finish(ok){
  info.textContent=ok?'审片台已连接':'启动失败，请检查本机服务';
 }
 window.addEventListener('message',e=>{
- if(e.origin!==site||e.source!==panel.contentWindow||e.data!=='director-ready')return;
+ if(e.origin!==site||e.source!==panel.contentWindow)return
+ if(e.data==='recover-service'){if(!busy)launchRecovery();return}
+ if(e.data!=='director-ready')return;
  lastSeen=Date.now();if(busy)finish(true);else boot.textContent='✓ 已启动'
 });
 setInterval(()=>{if(!busy&&lastSeen&&Date.now()-lastSeen>11000){lastSeen=0;boot.textContent='▶ 启动'}},3500);
+function launchRecovery(){
+ info.textContent='正在恢复本地服务，保留当前输入…'
+ window.__adobe_cep__.evalScript('(function(){var f=new File(Folder.userData.fsName+"/Adobe/CEP/extensions/local.aicut.director/launch.vbs");return f.exists&&f.execute()?"started":"failed";})()',r=>{if(r!=='started')info.textContent='恢复失败，请双击启动'})
+}
 function startDesk(){
  if(busy)return;
  busy=true;boot.disabled=true;boot.textContent='启动中…';info.textContent='正在检查本地服务';

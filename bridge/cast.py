@@ -55,7 +55,7 @@ def edit(s,changes):
  for row in changes:
   check(row['key'] in allowed,'台词已变化，请刷新')
   i,j=map(int,row['key'].split('.'));c=s['shots'][i];t=c['turns'][j]
-  if t['text']!=row['text'] or t['note']!=row['note']:t['modified']=True
+  if t['text']!=row['text'] or t['note']!=row['note']:t['modified']=True;c['impact']=['配音','字幕','镜头时长','相邻剪点']
   rr=list(dict.fromkeys(x.strip() for x in re.split('[、+＋]',row['roles']) if x.strip()))
   check(rr and all(len(r)<=32 for r in rr) and len(rr)<=12 and len(row['text'])<=3000 and len(row['note'])<=2500,'请检查角色名称、台词和读音说明')
   t.update(roles=rr,text=row['text'],note=row['note'])

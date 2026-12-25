@@ -3,8 +3,9 @@ setlocal
 set "PYTHONUTF8=1"
 set "runtime="
 set "AI_CUT_CODEX_EXE="
-for /f "usebackq delims=" %%P in (`powershell.exe -NoProfile -NonInteractive -Command "Get-AppxPackage 'OpenAI.CodexPrimaryRuntime*' | Sort-Object Version -Descending | ForEach-Object { Join-Path $_.InstallLocation 'dependencies\python\python.exe' } | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1"`) do set "runtime=%%P"
-for /f "usebackq delims=" %%P in (`powershell.exe -NoProfile -NonInteractive -Command "Get-AppxPackage -Name 'OpenAI.Codex' | Sort-Object Version -Descending | ForEach-Object { Join-Path $_.InstallLocation 'app\resources\codex.exe' } | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1"`) do set "AI_CUT_CODEX_EXE=%%P"
+for /f "usebackq delims=" %%P in (`powershell.exe -NoProfile -NonInteractive -Command "Get-AppxPackage 'OpenAI.CodexPrimaryRuntime*' | Sort-Object {[version]$_.Version} -Descending | ForEach-Object { Join-Path $_.InstallLocation 'dependencies\python\python.exe' } | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1"`) do set "runtime=%%P"
+for /f "usebackq delims=" %%P in (`powershell.exe -NoProfile -NonInteractive -Command "Get-AppxPackage -Name 'OpenAI.Codex' | Sort-Object {[version]$_.Version} -Descending | ForEach-Object { Join-Path $_.InstallLocation 'app\resources\codex.exe' } | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1"`) do set "AI_CUT_CODEX_EXE=%%P"
+if not defined runtime for /f "usebackq delims=" %%P in (`where.exe python.exe 2^>nul`) do if not defined runtime if exist "%%~dpPLib\os.py" set "runtime=%%P"
 if not defined runtime (
  if /i "%~1"=="--install" goto standalone
  if /i "%~1"=="--check-install" goto standalone

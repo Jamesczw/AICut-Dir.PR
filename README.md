@@ -2,7 +2,18 @@
 
 **AI-Cut-Director** 是一套用于 Windows 和 Adobe Premiere Pro 2025 的中文剪辑工作流，包含 Codex Skill、Premiere CEP 面板、本地审片服务和 MCP 桥接。适合在 Premiere 中完成初剪、审片和逐镜返修。
 
-[下载 Windows 安装包](https://github.com/Jamesczw/AICut-Dir.PR/releases/latest) · [安装与登录](安装说明.md) · [工作流说明](SKILL.md) · [Premiere 与 MCP](references/premiere.md)
+[下载最新版 Windows 源码与安装脚本](https://github.com/Jamesczw/AICut-Dir.PR/archive/refs/heads/main.zip) · [安装与登录](安装说明.md) · [工作流说明](SKILL.md) · [Premiere 与 MCP](references/premiere.md)
+
+## v1.5.0 工程对话
+
+| 从哪里开始 | 扩展如何打开对话 |
+| --- | --- |
+| Codex 主对话 | 工程保存后由 Agent 绑定发起剪辑的对话。已有 V1 剪辑可直接进入「Codex 生成素材」。 |
+| Premiere 导演台 | 首次确认开始剪辑后，后台创建专属本机 Codex 项目与持久对话。预览或取消方案不会创建。 |
+
+在面板顶部点击「工程对话 ↗」输入修改要求。同一工程切换序列、重启或请求不同媒体都回到原对话。素材任务按序列、镜头和版本分别回传。桌面端打开原对话后，需粘贴对应任务指令并发送。后台剪辑分析继续独立执行。需要支持项目接口的本机 Codex 及相同的 ChatGPT 登录，详见[工程对话与回传](references/relay.md)。
+
+本版还包含可选参考视频分析、故事板与单镜调整、衍生剪辑版本、品牌视觉记忆、分场动画和可选 Remotion Studio。首次铺排不会为这些可选功能额外发起生成。
 
 ## 选择安装模式
 

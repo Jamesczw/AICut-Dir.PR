@@ -146,6 +146,7 @@ def view(w,s,msg=''):
   if thumb.is_file():u['poster']=w.register(thumb)['url']
  out['shots']=[dict(c) for c in out['shots']]
  for j,c in enumerate(out['shots']):
+  c['design']=__import__('shot_design').design(s,j)
   path=c.pop('placed',None)
   if not any(out['library'].get(k,{}).get('created') for k in c.get('options',[])+c.get('audioOptions',[])):continue
   try:
@@ -529,6 +530,8 @@ def _action(w,x):
   return timeline.read(w,s,x.get('mode','cut'))[2]
  check(s['rev']==x['rev'],'数据已更新，请重连后操作')
  i=int(x.get('index',0));check(op=='script' or 0<=i<len(s['shots']),'请先上传脚本或选择有效镜头')
+ if op=='adviseShot':return __import__('shot_design').advise(w,s,x)
+ if op=='composeBrief':return dict(prompt=__import__('shot_design').prompt(s,i,x.get('note','')[:1800]))
  if op in ('retryPartial','supplement','appendAt','trimShot'):
   import addon
   return addon.handle(w,s,x)
@@ -553,6 +556,8 @@ def _action(w,x):
    if k=='offset':check(0<=float(v)<s['library'][c['pick']]['seconds'],'源入点超出范围');v=float(v);c['pinned']=True
    else:check(isinstance(v,str) and len(v)<=3000,'文本过长')
    if k=='move' and v!=c[k]:c['transition']=next((u for u in ['叠化','穿梭','闪白','淡入','淡出','硬切'] if u in v),'')
+   if c.get(k)!=v and k!='note':
+    c['impact']=list(dict.fromkeys(c.get('impact',[])+(['配音','字幕','镜头时长','相邻剪点'] if k in ('original','line','voice') else ['画面','包装','相邻衔接'])))
    if k in ('original','line','voice') and c.get(k)!=v:
     c.pop('turns',None);c['dialogSource']='';c['dialogEdited']=True
    c[k]=v

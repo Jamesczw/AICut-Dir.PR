@@ -271,6 +271,11 @@ def execute(w,x):
   return director_flow.dispatch(w,x)
  s=studio.read(w)
  if op not in ('music','applyMusic'):check(s['rev']==x.get('rev'),'分镜已变动，请刷新')
+ if op in ('polishText','extractOriginal'):
+  import story_tools
+  i=int(x['index']);check(0<=i<len(s['shots']),'镜头已更改')
+  if op=='polishText':return story_tools.polish(s['shots'][i])
+  return story_tools.extract(w,s,i,x['snapshot'])
  if op in ('clip','adopt'):
   import shot_media
   try:return (shot_media.create if op=='clip' else shot_media.adopt)(w,s,x)

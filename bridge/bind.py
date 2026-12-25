@@ -11,5 +11,8 @@ if len(sys.argv)>2:
  exe=Path(sys.argv[2]).resolve(strict=True)
  if exe.name!='Adobe Premiere Pro.exe':raise ValueError('Premiere path')
  (q/'premiere.txt').write_text(str(exe),encoding='utf8')
+if os.environ.get('CODEX_THREAD_ID'):
+ import project_chat
+ project_chat.mark_origin(d)
 (q/'root.txt').write_text(str(d),encoding='utf8')
 print(d)

@@ -29,6 +29,7 @@ def submit(w,h,before,body):
  try:lines=invoke('timeline-write',sequence_key=key).splitlines()
  finally:path.unlink(missing_ok=True)
  hr=lines[0].split('\t')
+ if body[0].startswith('VARIANT1\t'):return hr
  check(len(hr)>=12 and (hr[1],hr[5])==w.target,'写入回读目标不符，请检查当前序列')
  data=[r.split('\t') for r in lines[1:]]
  check(all(len(r)==8 for r in data),'轨道回读不完整')
@@ -255,10 +256,16 @@ def _apply(w,x):
    w.captionStage=dict(text='等待 Astra 校对 · '+str(len(lines))+' 条')
    astra.proofread(lines,studio.read(w)['shots'])
    f.write_text('\n\n'.join(f'{i+1}\n{captions.stamp(a)} --> {captions.stamp(b)}\n{t}' for i,(a,b,t) in enumerate(lines))+'\n',encoding='utf-8-sig')
+  miss=0
+  if x.get('semantic') or x.get('language'):
+   import story_tools
+   lines,miss=story_tools.subtitles(lines,x.get('language',''),x.get('semantic'),lambda t:setattr(w,'captionStage',dict(text=t)),json.loads(job.with_suffix('.words.json').read_text('utf8')))
+   f=f.with_name(f.stem+'-排版.srt')
+   f.write_text('\n\n'.join(f'{i+1}\n{captions.stamp(a)} --> {captions.stamp(b)}\n{t}' for i,(a,b,t) in enumerate(lines))+'\n',encoding='utf-8-sig')
   w.captionStage=dict(text='导入 Premiere · '+str(len(lines))+' 条字幕')
   msg=put(w,h,[('S',0,0,f)],data)
   table(folder,[[str(i+1),a,b,t] for i,(a,b,t) in enumerate(lines)],'请校对字幕专名、数字、断句及时间码。文件 '+f.name)
-  return dict(message=msg+' · '+str(len(lines))+' 条字幕 · '+str(f))
+  return dict(message=msg+' · '+str(len(lines))+' 条字幕 · '+str(f)+(f' · {miss} 条处理失败，保留原文' if miss else ''))
  raise ValueError('请使用动画制作或字幕花字的生成预览功能')
 
 def native(w,h,data,tracks):

@@ -56,9 +56,9 @@ async function studioPage(){
    await studioCall('get')
    let select=$('scriptTitles')
    if(!select){select=document.createElement('select');select.id='scriptTitles';select.style.cssText='display:block;width:100%;margin:8px 0';$('titleCopy').before(select)}
-   select.textContent='';el(select,'option','从分镜选择花字文案').value=''
+   select.textContent='';el(select,'option','选择分镜花字文案（非必选）').value=''
    for(let shot of studioData.shots)if(shot.title)el(select,'option',shot.id+' · '+shot.title).value=shot.title
-   select.onchange=()=>{if(select.value){$('titleCopy').value=select.value.slice(0,48);$('titleCopy').dispatchEvent(new Event('input'))}}
+   select.onchange=()=>{if(select.value){$('titleCopy').value=select.value.slice(0,200);$('titleCopy').dispatchEvent(new Event('input'))}}
   }
   return
  }
@@ -111,7 +111,43 @@ function estimateLabel(d){
 const turnSelections=new Map()
 function drawStudio(){
  let box=clear('studio'),d=studioData,n=s.phase,c=d.shots[studioIndex],top=el(box,'div',null),bar=el(top,'div',null)
+ if(n===6||n===10){
+  const launch=el(bar,'button','打开 Remotion Studio ↗'),info=el(bar,'small','')
+  launch.className='primary'
+  const receive=el(bar,'button','读取 Studio 并预览'),area=el(top,'div',null)
+  receive.onclick=()=>run(async()=>{
+   const origin=scope,version=s.version
+   receive.disabled=true;info.textContent='正在读取最新回传，按当前序列画幅渲染…'
+   try{
+    const r=await api('/motion',{op:'studioPreview',version})
+    if(origin!==scope)return
+    area.textContent='';info.textContent=r.output
+    const preview=el(area,'video',null);preview.controls=true;preview.src=r.url;preview.style.cssText='width:100%;max-height:260px'
+    const apply=el(area,'button','采用到播放头上方空轨')
+    apply.onclick=()=>run(async()=>{
+     if(origin!==scope)throw Error('当前序列已改变')
+     apply.disabled=true
+     try{info.textContent=(await api('/motion',{op:'apply',version,key:r.key})).message}
+     catch(e){info.textContent=e.message+' · 请核对序列后再操作'}
+    })
+   }catch(e){info.textContent=e.message}finally{receive.disabled=false}
+  })
+  launch.onclick=async()=>{
+   launch.disabled=true;info.textContent='正在启动本机 Studio…'
+   try{const r=await api('/open-remotion',{op:'open'});info.textContent=r.message}
+   catch(e){info.textContent=e.message}finally{launch.disabled=false}
+  }
+ }
  bar.className='row';if(n===10){drawRelay(box,d);return}if(n!==6&&n!==11)effortUI(top,n)
+ if(c?.impact){
+  const impact=el(top,'details',null);el(impact,'summary',c.id+' 修改影响 · '+c.impact.join('、'))
+  el(impact,'button','联动更新本镜字幕草稿',()=>studioJob(async()=>{
+   const out=await api('/linked-caption',{version:s.version,rev:studioData.rev,index:studioIndex})
+   statusStudio(out.message)
+  }))
+  el(impact,'small','保留原轨。按需进入对应步骤修改，精修结果不自动覆盖。')
+  for(const [name,num] of [['旁白制作',2],['视频粗剪',5],['字幕花字',8]])el(impact,'button',name,()=>switchStage(num))
+ }
  let msg=el(top,'div',d.message||'');msg.className='msg';msg.id='studioMsg'
  let article=(p=box)=>el(p,'article',null),row=p=>{let a=el(p,'div',null);a.className='row';return a}
  function btn(p,t,fn,primary=false){let b=el(p,'button',t);b.className=primary?'primary':'';b.onclick=()=>studioJob(fn);return b}
@@ -139,7 +175,7 @@ function drawStudio(){
  }
  function chooser(p){
   let menu=el(p,'select',null)
-  d.shots.forEach((q,j)=>{el(menu,'option',q.id+'　'+(q.original||q.desc).slice(0,38)).value=j})
+  d.shots.forEach((q,j)=>{el(menu,'option',[q.scene,q.id,q.segment].filter(Boolean).join(' / ')+'　'+(q.original||q.desc).slice(0,38)).value=j})
   menu.value=studioIndex;menu.onchange=()=>{let j=+menu.value;studioJob(async()=>{studioIndex=j;drawStudio()})}
  }
  function audio(p,f){if(f?.url){let a=el(p,'audio',null);a.controls=true;a.preload='metadata';a.src=f.url}}
@@ -224,13 +260,31 @@ function drawStudio(){
    await studioFlush();statusStudio('已保存建议时长 '+input.value+' · 未更改序列')
   })
   let a=article();chooser(a)
+  const visual=el(a,'details',null);el(visual,'summary','AI 画面设计 · 依据分镜自动整理')
+  for(const [k,v] of Object.entries(c.design||{}))el(visual,'p',k+' · '+v)
+  const sheet=row(visual)
+  for(const shot of d.shots.slice(studioIndex,studioIndex+8)){
+   const src=d.library[shot.pick]?.poster
+   if(src){const im=el(sheet,'img',null);im.src=src;im.title=shot.id;im.style.width='22%'}
+  }
   for(let [key,label] of Object.entries({original:'文案原句',line:'台词',voice:'旁白',desc:'画面描述',scale:'景别',sfx:'音效',move:'运镜转场动效',title:'花字'})){
    field(a,key,label)
    if(key==='move')el(a,'small','在「视觉包装」执行 · 优先使用 Premiere 原生效果，其次由 AI 选配渲染').className='hint'
    if(key==='title')el(a,'small','在「字幕花字」执行').className='hint'
   }
+  btn(a,'自然口语润色',async()=>{
+   await authorizeAstra()
+   const v=await creation('polishText',{index:studioIndex})
+   const before=[v.original.line,v.original.voice].filter(Boolean).join(' / ')
+   const after=[v.suggestion.line,v.suggestion.voice].filter(Boolean).join(' / ')
+   if(!await studioConfirm('原句　'+before+'　→　建议　'+after+'　填入编辑框？原始文案和序列保持不变。'))return
+   for(const k of ['line','voice']){
+    const e=a.querySelector('[data-field='+k+']');e.value=v.suggestion[k];e.oninput()
+   }
+  })
   btn(a,'保存编辑',async()=>statusStudio('已保存编辑'),true)
  }
+ if(!c&&n===6){animationPanel(box);return}
  if(!c&&n!==1){
   const help={5:'动作匹配、音乐卡点与口播精剪',6:'运动方向转场与 Three.js 粒子动画'}
   if(help[n])el(top,'b',help[n])
@@ -268,6 +322,7 @@ function drawStudio(){
   if(!turnSelections.has(selectionId))turnSelections.set(selectionId,new Set())
   const selected=turnSelections.get(selectionId),checks=new Map(),pickTools=row(q)
   const mark=(label,test)=>{let b=el(pickTools,'button',label);b.onclick=()=>{selected.clear();for(let t of d.dialogue)if(test(t))selected.add(t.key);ready()}}
+  mark('仅选修改台词',t=>d.shots[t.index]?.impact?.some(v=>v.includes('配音'))&&t.text.trim())
   mark('全部选择',t=>t.text.trim());mark('当前角色全选',t=>t.roles.includes(selectedActor)&&t.text.trim())
   mark('仅选修改项',t=>checks.get(t.key)?.closest('article').querySelector('.words').value!==undefined&&checks.get(t.key).closest('article').querySelector('.words').value!==t.text||t.modified)
   mark('清空选择',()=>false)
@@ -386,7 +441,7 @@ function drawStudio(){
   if(s.directorMode!=='manual')control(top,'button','返回 Codex 导演剪辑',()=>switchStage(11))
   cutOptions()
   editTools(box,input)
-  btn(bar,'开始 AI 剪辑',placeCut,true);btn(bar,'按时长调整',placeCut)
+  btn(bar,'按时长调整',placeCut);variantForm(top,d)
   if(embedded&&s.actual!==5)btn(bar,'前往旁白制作',()=>switchStage(2))
   if(!d.shots.every(c=>c.pick))el(top,'small','仍有空镜，可在下方选择替换素材。')
   el(top,'small','请在预览中核对总时长、声音来源和即将覆盖的轨道。')
@@ -401,6 +456,10 @@ function drawStudio(){
    a.dataset.shotCandidate=j;el(r,'b',q.id).className='pin'
    el(r,'span',q.desc||q.original||q.line)
    if(!live){el(a,'small',q.placementError||q.sourceNote||'请先完成导演初剪，刷新当前镜头。');return}
+   btn(a,'无损截取原片',async()=>{
+    const v=await creation('extractOriginal',{index:j,snapshot:d.v1Token})
+    el(a,'small',v.message);statusStudio(v.message)
+   })
    const len=live.b-live.a
    el(a,'small','V1　'+cutTimecode(live.a)+' – '+cutTimecode(live.b)+'　·　'+live.name)
    const controls=row(a),menu=el(controls,'select',null)
@@ -413,7 +472,20 @@ function drawStudio(){
    el(menu,'option','替换为本地文件…').value='local'
    const area=el(a,'div',null),time=row(a),previewBar=row(a)
    const start=frameField(time,'源入点',live.offset),end=frameField(time,'源出点',live.offset+len)
-   let key,u,path
+   let key,u,path,aiSignature=''
+   const adjust=el(a,'details',null);el(adjust,'summary','AI 调整当前镜头')
+   const note=el(adjust,'textarea',null);note.placeholder='如动作开始太晚、画面重复。留空自动分析，静帧不能核实口型。';note.maxLength=600
+   const why=el(adjust,'small','只分析本镜及相邻画面，填入建议后仍需点击应用。')
+   btn(adjust,'分析并填入剪点',async()=>{
+    if(!await studioConfirm('将当前镜头、相邻边界和候选缩略图及台词发给 Codex 分析，不写轨。继续？'))return
+    const result=await api('/studio',{op:'adviseShot',index:j,version:s.version,rev:d.rev,shot:q.id,snapshot:d.v1Token,note:note.value})
+    if(result.a!==live.a||result.b!==live.b||!candidates.has(result.key))throw Error('当前剪点或候选变化，请刷新')
+    menu.value=result.key;menu.onchange();aiSignature=result.signature
+    for(const field of [start,end,apply])if(!field.disabled)delete field.dataset.waiting
+    start.value=cutTimecode(result.offset);end.value=cutTimecode(result.offset+len)
+    previewBar.textContent='';preview(previewBar,u,result.offset)
+    why.textContent=result.reason+' · 建议尚未写入。确认后点击上方应用剪点或替换。'
+   })
    function link(isStart){
     const frame=isStart?cutFrames(start.value):cutFrames(end.value)-len
     if(frame<0)throw Error('出点需大于或等于镜头时长')
@@ -425,7 +497,7 @@ function drawStudio(){
     if(sourceOut-sourceIn!==len)throw Error('源入和源出需保持原镜时长')
     if(menu.value==='local'&&!path.value.trim())throw Error('请填写本地素材的完整文件路径')
     if(!await studioConfirm('将 '+q.id+' 写入 V1，时间轴位置与音频不变。该片段上的效果可能丢失。继续？'))return
-    await studioCall('trimShot',{index:j,shot:q.id,key,path:path?.value.trim()||'',sourceIn,sourceOut,snapshot:d.v1Token})
+    await studioCall('trimShot',{index:j,shot:q.id,key,path:path?.value.trim()||'',sourceIn,sourceOut,aiSignature,snapshot:d.v1Token})
     focusCandidate(j)
    },true)
    function show(k,v){
@@ -440,7 +512,7 @@ function drawStudio(){
     if(limit)el(previewBar,'small','可用时长 '+cutTimecode(limit)+(limit<len?' · 短于当前镜头，请换素材':''))
    }
    menu.onchange=()=>{
-    area.textContent='';path=null
+    aiSignature='';area.textContent='';path=null
     if(menu.value==='local'){
      path=el(area,'input',null);path.placeholder='粘贴视频或图片的完整本地路径';path.style.width='100%';show('',null)
      const pick=el(area,'input',null);pick.type='file';pick.hidden=true;pick.accept='video/*,image/*'
@@ -468,7 +540,7 @@ function drawStudio(){
   el(a,'small','优先使用 Pr 原生运动和不透明度关键帧。其他风格由Astra 选配并在本地渲染替换。')
   btn(a,'AI 生成',async()=>{if(await studioConfirm('应用到当前序列的对应 V1 镜头，渲染模式会覆盖该片段。继续？'))await action('pack')},true)
   transitionTools(box)
-  let anim=article();el(anim,'b','动画制作');el(anim,'small','HyperFrames · 透明 MOV · '+s.size+' / '+fpsLabel()+'');motionForm(anim,false,c)
+  animationPanel(box,c)
  }
 }
 

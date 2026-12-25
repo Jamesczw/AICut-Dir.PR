@@ -51,15 +51,16 @@ body>main>section{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-
 #accountGate p{font-size:14px;line-height:1.65;color:#d0dbe4}
 #accountGate small{display:block;line-height:1.65;margin-top:14px}
 #accountGate .row{flex-wrap:wrap;margin-top:18px}
+[data-motion] [hidden]{display:none!important}[data-motion] video{height:auto}[data-motion] textarea{margin:4px 0}[data-motion] .row{flex-wrap:wrap}
 </style>
 <div id="accountGate" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div>
 <div class="brand">◩　AI CUT DIRECTOR</div>
 <h2 id="accountTitle">正在检测本机 ChatGPT 登录…</h2>
 <p id="accountNote" role="status" aria-live="polite">正在连接本机 Codex。</p>
-<div class="row"><button class="primary" id="signIn" hidden>打开登录网页</button><button id="recheckLogin" hidden>重新检测</button></div>
+<div class="row"><button class="primary" id="signIn" hidden>打开登录网页</button><button id="recheckLogin" hidden>重新检测</button><button id="pickCli">手动指定位置</button></div><div id="envNote" style="white-space:pre-wrap;max-height:32vh;overflow:auto"></div>
 <small>请只在官方登录网页输入账号信息。扩展不会收集密码或验证码。</small>
 </div></div>
-<header><strong>◩　AI CUT</strong><b id="headerTitle">载入项目…</b><span id="ver" class="badge"></span><small id="pr" class="end"></small><button id="history">审核记录</button><a id="timeline" href="/timeline">多轨时间轴 ↗</a></header>
+<header><strong>◩　AI CUT</strong><b id="headerTitle">载入项目…</b><span id="ver" class="badge"></span><small id="pr" class="end"></small><button id="projectChat" hidden disabled>工程对话 ↗</button><button id="history">审核记录</button><a id="timeline" href="/timeline">多轨时间轴 ↗</a></header>
 <main><nav><small>制作进度</small><div id="steps"></div><div id="stage"><small id="progress"></small><button id="overview">查看本阶段清单 ↗</button></div></nav>
 <section><div class="row" id="head"><b id="heading"></b><small id="status"></small><button id="chatLogin" title="点击重新检测本机 Codex 登录" style="font-size:12px;padding:4px 8px;white-space:nowrap">检测 ChatGPT…</button><button id="sheet" class="end">查看审件</button><button id="linkPr">定位到 Pr</button></div>
 <small id="chatHelp" role="status" style="color:#ffb888" hidden></small><div id="preview"><div id="screen"><div id="early" hidden style="padding:6%;max-height:100%;overflow:auto;white-space:pre-wrap"></div><video id="v" controls playsinline preload="metadata"></video></div><div id="list"></div></div>
@@ -74,11 +75,13 @@ body>main>section{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-
 <div id="stageForm" hidden></div><div id="prPick">在 Premiere 时间轴单击一个素材</div><div id="capZone" hidden>
 <article><b>语音识别 · A1 原声</b><p>生成 SRT 并在当前序列建立字幕轨。再次识别会增加字幕轨。</p>
 <label><input type="checkbox" id="proof" checked> 参考已有字幕校正专名</label>
+<label><input type="checkbox" id="sentenceBreak"> Codex 语义断行</label>
+<label>双语字幕 <select id="translateTo"><option value="">仅原文</option><option>英语</option><option>日语</option><option>韩语</option><option>西班牙语</option><option>法语</option></select></label>
 <label><input type="checkbox" id="astraProof"> Astra 轻度校对专名与同音字</label><div class="row" style="flex-wrap:wrap"><button id="recognize" class="primary">自动识别并导入 SRT</button>
 <div id="captionStatus" hidden style="flex:1 1 156px;min-width:0;overflow-wrap:anywhere"><small id="captionStep" role="status"></small><progress id="captionBar" aria-label="字幕识别进度" style="width:100%;height:9px;accent-color:#83e8cb"></progress></div></div></article>
-<article><b>花字创作 · 透明 MOV</b>
-<textarea id="titleCopy" rows="2" maxlength="48" placeholder="花字文案，最多 48 字"></textarea>
-<textarea id="titleStyle" rows="2" maxlength="300" placeholder="风格需求，可留空按画面配色。支持科技蓝、黑金、简约白、红色、上方、下方、静态等"></textarea>
+<article><b>AI 花字制作 · 透明 MOV</b>
+<textarea id="titleCopy" rows="2" maxlength="200" placeholder="输入要呈现的文字，或选择分镜文案制作花字。"></textarea>
+<textarea id="titleStyle" rows="4" maxlength="900" placeholder="风格需求，可留空按画面配色。支持科技蓝、黑金、简约白、红色、上方、下方、静态等"></textarea>
 <div id="titleRef"></div>
 <div class="row"><label>时长（秒）</label><input type="number" min="0.2" max="5" step=".04" value="3" style="width:68px" id="titleSeconds"><button class="primary" id="makeTitle">AI 生成</button></div>
 <p>预览确认后放入播放头对应的空闲上层轨道，最长 5 秒</p></article>
@@ -148,10 +151,29 @@ async function responseJSON(r){
  if(!r.ok)throw Object.assign(Error(data.error||'请求未完成，请重连'),{httpStatus:r.status});return data
 }
 let scope='',seenScope=false,lastScope='',lost=0
+let chatOpening=false,chatNotice=0
+function updateChat(a){
+ if(!embedded)return
+ const b=$('projectChat'),waiting=a.chat==='connecting'||chatOpening
+ b.hidden=false
+ b.disabled=waiting||!scope||scope!==a.scope||(!s||s.directorMode==='first')&&(!a.chat||a.chat==='none')
+ b.textContent=waiting?'关联中…':a.chat==='retry'?'重连工程对话':Date.now()<chatNotice?'已请求打开 ↗':'工程对话 ↗'
+ b.title=b.disabled&&!waiting?'确认导演方案并开始剪辑后自动关联':'在本工程的同一个 Codex 对话输入修改要求'
+}
+$('projectChat').onclick=async()=>{
+ if(chatOpening||!scope)return
+ chatOpening=true
+ const b=$('projectChat');b.disabled=true;b.textContent='打开中…'
+ try{say((await api('/project-chat',{op:'open'})).message);chatNotice=Date.now()+2600}
+ catch(e){say(e.message);if($('modal').hidden)el(openBox('工程对话暂不可用'),'p',e.message)}
+ finally{chatOpening=false;b.disabled=false;b.textContent=Date.now()<chatNotice?'已请求打开 ↗':'重连工程对话'}
+}
 async function observe(){
+ if(branching)return
  if(embedded)window.parent.postMessage('director-ready','*')
  if(!loginReady)return
  const a=await responseJSON(await fetch('/active',{cache:'no-store'}))
+ updateChat(a)
  if(seenScope&&scope!==a.scope){
   if(!a.scope&&++lost<3)return
   if(studioDirty||pendingEdit||imeNative||dirty||$('memo').value.trim()){
@@ -164,6 +186,7 @@ async function observe(){
   seenScope=true;scope=a.scope;if(scope&&window.refreshQuota)await window.refreshQuota()
   if(embedded&&!scope){window.parent.postMessage('director-ready','*');text('headerTitle',a.label);say(a.label);$('approve').disabled=true;return}
   try{await load()}catch(e){seenScope=false;throw e}
+    updateChat(a)
  }
  lost=0
 }
@@ -248,6 +271,7 @@ function build(){
   el(home,'span','Codex 导演');home.className=s.phase===11?'now':''
   nav.prepend(home)
   if(s.directorMode==='first')for(const b of buttons){b.disabled=true;b.title='导演粗剪写入序列后解锁'}
+  if(s.externalMedia){entry.disabled=false;entry.title='使用 Codex 已剪辑的当前序列'}
   if(s.directorMode==='manual'){home.disabled=true;home.title='本工程已永久退出导演模式';home.firstChild.textContent='人工精修'}
   $('history').disabled=s.directorMode==='first'
   for(const [label,id] of [['脚本与素材',1],['剪辑与后期',5],['交付',9]]){
@@ -271,7 +295,7 @@ function build(){
  s.clips.forEach((c,j)=>{let a=el(list,'button',null,()=>jump(j));let img=el(a,'img',null);img.loading='lazy';if(c.img)img.src=c.img;else img.hidden=true;let t=el(a,'span',null);el(t,'em',c.shot);el(t,'span',c.name.slice(c.shot.length));el(a,'small',s.hasVideo?tc(c.a):'');el(select,'option',c.name).value=j})
  setShot(i)
 }
-async function load(advance=false){let obj=await api('/flow');if(advance===true&&embedded){phase=obj.phase;notesByPage.delete(s.phase);$('memo').value=notesByPage.get(phase)||'';picked=null;latest=''}let initial=!s;s=obj;s.actual=s.phase;if(embedded){if(s.directorMode==='first')phase=11
+async function load(advance=false){let obj=await api('/flow');if(advance===true&&embedded){phase=obj.phase;notesByPage.delete(s.phase);$('memo').value=notesByPage.get(phase)||'';picked=null;latest=''}let initial=!s;s=obj;s.actual=s.phase;if(embedded){if(s.directorMode==='first')phase=s.externalMedia&&phase===10?10:11
  else if(s.directorMode==='manual'&&(!phase||phase===11))phase=s.actual
  else phase=phase||11
  s.phase=phase}if(!embedded&&initial&&s.hasVideo){v.poster=s.clips[0]?.img||'';v.src='/review.mp4'+(scope?'?'+scope:'')}build();await audioInit();$('capZone').hidden=s.phase!==8;$('story').hidden=s.phase===8;if(embedded){panelPage();await studioPage()}if(initial)await api('/decision',{action:'check',version:s.version,embedded})}
@@ -282,7 +306,7 @@ $('recognize').onclick=()=>run(async()=>{
  button.disabled=true;box.hidden=false;bar.hidden=false;bar.removeAttribute('value');draw()
  try{
   await saveFields()
-  if($('astraProof').checked)await authorizeAstra('low')
+  if($('astraProof').checked||$('sentenceBreak').checked||$('translateTo').value)await authorizeAstra('low')
   start=Date.now();stage='读取 A1 原声';draw()
   text('capMsg','正在识别 A1，请勿切换序列…')
   timer=setInterval(async()=>{
@@ -298,7 +322,7 @@ $('recognize').onclick=()=>run(async()=>{
     draw()
    }catch(e){stage='等待服务返回进度'}finally{busy=false}
   },600)
-  const r=await api('/direct',{op:'caption',version:s.version,proof:$('proof').checked,astraProof:$('astraProof').checked})
+  const r=await api('/direct',{op:'caption',version:s.version,proof:$('proof').checked,astraProof:$('astraProof').checked,semantic:$('sentenceBreak').checked,language:$('translateTo').value})
   done=true;clearInterval(timer)
   if(origin!==scope)return
   stage='SRT 已导入';bar.max=100;bar.value=100;draw()
@@ -318,7 +342,7 @@ async function saveFields(){
  say('已保存编辑')
 }
 async function switchStage(n){
- if(s.directorMode==='first'&&n!==11)throw Error('请先在 Codex 导演完成原片粗剪')
+ if(s.directorMode==='first'&&n!==11&&!(s.externalMedia&&n===10))throw Error('请先在 Codex 导演完成原片粗剪')
  if(s.directorMode==='manual'&&n===11)throw Error('本工程已进入人工精修')
  if(soundBusy||studioBusy)return say('正在处理，请稍候')
  await studioFlush();await saveFields()
@@ -329,10 +353,10 @@ async function switchStage(n){
 }
 function panelPage(){
  let n=s.phase,last=n===9,media=[3,4,5].includes(n)
- $('capZone').hidden=![6,8].includes(n);$('capZone').firstElementChild.hidden=n!==8
+ $('capZone').hidden=n!==8;$('capZone').firstElementChild.hidden=n!==8
  $('story').hidden=!media;$('prPick').hidden=!media
  $('delivery').hidden=!last;$('status').hidden=last
- $('memo').hidden=$('memo').previousElementSibling.hidden=last||n===7
+ $('memo').hidden=$('memo').previousElementSibling.hidden=last||n===7||n===8
  $('footer').hidden=last;$('approve').hidden=s.actual!==n||last
  $('memo').placeholder=n===7?'填写音乐、节奏、音量或音效修改意见…':'填写修改意见…'
  text('status',s.actual===n?'当前阶段':'编辑中')

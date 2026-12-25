@@ -1,5 +1,5 @@
 """Reserve a shot output directory in an existing Codex conversation. Never writes tracks."""
-import json,sys,re,urllib.request,urllib.error
+import json,sys,re,urllib.request,urllib.error,os
 HOST='http://127.0.0.1:18719'
 class LocalOnly(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*a,**kw):return None
@@ -15,6 +15,11 @@ def reserve(shot,kind):
    raise ValueError(json.load(e).get('error','请检查扩展登录与活动序列')) from None
  meta=call('/active')
  if not meta.get('scope'):raise ValueError('请先打开 Premiere 扩展并保存目标序列')
+ if os.environ.get('CODEX_THREAD_ID'):
+  import mcp,project_chat,contexts
+  a=mcp.active()
+  if not a or contexts.key(*a[:2])!=meta['scope']:raise ValueError('当前序列已切换，请核对再回传')
+  project_chat.bind(a[0],os.environ['CODEX_THREAD_ID'])
  headers['X-Scope']=meta['scope'];headers['X-Review']=call('/session')['token']
  version=call('/flow')['version']
  state=call('/studio',dict(op='get',version=version))

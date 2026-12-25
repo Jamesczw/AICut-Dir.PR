@@ -206,12 +206,16 @@ def trim(w,s,x,h,data):
   key=studio.add(w,s,p)
  else:check(key in c['options'] or key in [r['id'] for r in s.get('supplements',{}).get('items',[]) if not r.get('error')],'素材不在候选中')
  a,b=shot_slot(s,i,data)
+ if x.get('aiSignature'):
+  check(timeline.signature(h,data)==x['aiSignature'],'分析后轨道有变化，未写入，请重新分析')
+  check([direct.frames(r) for r in data if r[0]=='V1' and direct.frames(r)[0]<b and direct.frames(r)[1]>a]==[(a,b)],'目标已分割或重叠，未写入')
  off=x['sourceIn'];end=x['sourceOut']
  check(type(end)==type(off)==int and end-off==b-a,'请保持镜头时长，避免改动邻镜')
  msg,rows=write(w,s,h,data,[('V1',a,b,key,off,i+1)])
  c['options']=list(dict.fromkeys([key,*c['options']]))
  studio.choose(s,c,key)
  c.update(start=a,end=b,dur=(b-a)/fps(),offset=off/fps(),appliedKey=key,placed=str(rows[0][3]),sourceNote='人工调整 · '+Path(s['library'][key]['path']).name)
+ c['revisionMethod']='AI调整' if x.get('aiSignature') else '人工剪点'
  studio.save(w,s)
  return studio.view(w,s,msg+' · '+c['id']+' 已回读，其他镜头及音轨保持不变')
 

@@ -84,7 +84,8 @@ def inspect_machine(path=None,only=False):
   else:tools=Path(value).parent.parent/'.director-tools'
  ff=shutil.which('ffmpeg') or next((tools/'imageio_ffmpeg/binaries').glob('ffmpeg*.exe'),None)
  for r in hosts:r['status']=classify(r)
- return dict(python=sys.version.split()[0],missing=missing,login=gate.status(fresh=True),ffmpeg=str(ff) if ff else None,
+ import environment
+ return dict(components=environment.audit(tools),python=sys.version.split()[0],missing=missing,login=gate.status(fresh=True),ffmpeg=str(ff) if ff else None,
              hosts=hosts,issues=issues,skillOnly=only,manual=path is not None)
 
 def display(state):

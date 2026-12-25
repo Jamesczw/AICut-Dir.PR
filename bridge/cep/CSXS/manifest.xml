@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="local.aicut.director" ExtensionBundleVersion="1.4.0" ExtensionBundleName="AI Cut Director">
-<ExtensionList><Extension Id="local.aicut.director.panel" Version="1.4.0"/></ExtensionList>
+<ExtensionManifest Version="7.0" ExtensionBundleId="local.aicut.director" ExtensionBundleVersion="1.5.0" ExtensionBundleName="AI Cut Director">
+<ExtensionList><Extension Id="local.aicut.director.panel" Version="1.5.0"/></ExtensionList>
 <ExecutionEnvironment><HostList><Host Name="PPRO" Version="[25.0,26.0)"/></HostList><LocaleList><Locale Code="All"/></LocaleList><RequiredRuntimeList><RequiredRuntime Name="CSXS" Version="12.0"/></RequiredRuntimeList></ExecutionEnvironment>
 <DispatchInfoList><Extension Id="local.aicut.director.panel"><DispatchInfo>
 <Resources><MainPath>./index.html</MainPath><ScriptPath>./bridge.jsx</ScriptPath></Resources>

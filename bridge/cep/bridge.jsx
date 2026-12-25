@@ -89,6 +89,64 @@ function aiCutTick(){
  if(!app.project.activeSequence||app.project.path!=args[4]||String(app.project.activeSequence.sequenceID)!=args[5]||before!=="SNAP\t"+encodeURIComponent(snapshot(q)))throw Error("工程或轨道已更改，请重试");
  }
  guard();
+ if(task[0].indexOf('VARIANT1\t')===0){
+  return (function(){
+   var spec=task.shift().split('\t'),nw=+spec[1],nh=+spec[2],left=+spec[4],right=+spec[5],trim=left>0||right<+spec[6];
+   var old={},child=null,count=0,i,j,k,p,looks={},warn=0,ow=+q.frameSizeHorizontal,oh=+q.frameSizeVertical;
+   if(!(nw>0&&nh>0&&left>=0&&right>left))throw Error('版本参数无效');
+   for(i=0;i<task.length;i++){p=task[i].split('\t');looks[p[0]]=p;}
+   for(i=0;i<pr.sequences.numSequences;i++)old['s'+pr.sequences[i].sequenceID]=1;
+   guard();q.clone();
+   for(i=0;i<pr.sequences.numSequences;i++)if(!old['s'+pr.sequences[i].sequenceID]){child=pr.sequences[i];count++;}
+   if(count!=1||!child||String(child.sequenceID)==String(q.sequenceID))throw Error('未识别唯一新序列，请检查工程');
+   pr.openSequence(child.sequenceID);
+   if(String(pr.activeSequence.sequenceID)!=String(child.sequenceID))throw Error('请检查新序列，未能激活');
+   child.name=decodeURIComponent(spec[3]);
+   if(nw!=ow||nh!=oh){
+    var settings=child.getSettings();settings.videoFrameWidth=nw;settings.videoFrameHeight=nh;child.setSettings(settings);
+    if(+child.frameSizeHorizontal!=nw||+child.frameSizeVertical!=nh)throw Error('已复制序列，画幅设置未生效，请检查新序列');
+    warn++;
+   }
+   function clock(fr){var t=new Time();t.seconds=fr/fps;return t;}
+   function adapt(c,layer,look){
+    if(!look&&nw==ow&&nh==oh)return;
+    var m=null;
+    for(var l=0;l<c.components.numItems;l++){var obj=c.components[l];if(obj.matchName=='AE.ADBE Motion'||obj.displayName=='运动'||obj.displayName=='Motion'){m=obj;break;}}
+    if(!m){warn++;return;}
+    var pos=m.properties[0],scale=m.properties[1];
+    if(scale.isTimeVarying()||pos.isTimeVarying()){warn++;return;}
+    var factor=(layer?Math.min(nw/ow,nh/oh):Math.max(nw/ow,nh/oh))*(look?Number(look[1]):1);
+    var xy=pos.getValue(),s=Number(scale.getValue()),dx=0,dy=0;
+    if(look){dx=Math.max(-.5*(factor-1),Math.min(.5*(factor-1),(.5-Number(look[2]))*factor));dy=Math.max(-.5*(factor-1),Math.min(.5*(factor-1),(.5-Number(look[3]))*factor));}
+    scale.setValue(s*factor,1);
+    pos.setValue([.5+(xy[0]-.5)*factor*ow/nw+dx,.5+(xy[1]-.5)*factor*oh/nh+dy],1);
+   }
+   var sets=[child.videoTracks,child.audioTracks];
+   for(k=0;k<2;k++)for(i=0;i<sets[k].numTracks;i++){
+    var lane=sets[k][i],clips=lane.clips;
+    if(!clips.numItems)continue;
+    if(lane.isLocked()){warn++;continue;}
+    var list=[];
+    for(j=0;j<clips.numItems;j++)list.push(clips[j]);
+    for(j=0;j<list.length;j++){
+     var c=list[j];
+     try{
+      if(trim){
+       var a=Math.round(c.start.seconds*fps),b=Math.round(c.end.seconds*fps);
+       if(a>=right||b<=left){c.remove(0,0);continue;}
+       if(b>right)c.end=clock(right);
+       if(a<left)c.start=clock(left);
+       if(left)c.move(clock(-left));
+       if(Math.abs(c.start.seconds*fps-Math.max(a-left,0))>1)warn++;
+      }
+      if(!k)adapt(c,i,i?null:looks[j]);
+     }catch(e){warn++;}
+    }
+   }
+   write("active.tsv",["AC2",pr.path,child.sequenceID,child.timebase,clean(child.name)].join("\t"));
+   write(id+'.txt',['VARIANT1',child.sequenceID,warn].join('\t'));return '已新建 '+child.name;
+  })();
+ }
  if(task[0].indexOf('RECOVER_AUDIO_ONLY\t')===0){
  var expectedAudio=task.shift().split('\t'),badLane=q.audioTracks[0];
  if(task.length||q.videoTracks[0].clips.numItems||!badLane||badLane.isLocked()||badLane.clips.numItems!=1)throw Error('轨道发生变化，未处理音频');
@@ -326,7 +384,7 @@ function aiCutTick(){
  for(var bl=0;bl<seq.videoTracks.numTracks;bl++)if(seq.videoTracks[bl].isLocked())blocked.push(bl+1);
  var ablocked=[];
  for(var ai2=0;ai2<seq.audioTracks.numTracks;ai2++)if(seq.audioTracks[ai2].isLocked())ablocked.push(ai2+1);
- msg+='\tNATIVE1\tDOC:'+doc+'\tCUT2\tSPARSE1\tGROW1\tPATCH1:'+blocked.join(',')+'\tDIALOG1\tALOCK:'+ablocked.join(',');
+ msg+='\tNATIVE1\tDOC:'+doc+'\tCUT2\tSPARSE1\tGROW1\tPATCH1:'+blocked.join(',')+'\tDIALOG1\tALOCK:'+ablocked.join(',')+'\tVARIANT1';
  }
  msg+=snapshot(seq);
  write(id+".txt",msg);return status+" · "+seq.name;

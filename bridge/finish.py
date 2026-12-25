@@ -64,7 +64,7 @@ def candidates(w):
    if re.fullmatch(r'transition\.mp4|voice\.(wav|json|jsonl|srt)|keep_\d+\.wav',q.name):yield q
  for p in (d/'motion').glob('*'):
   if re.fullmatch(hex32,p.name) and safe(d,p/'recipe.json'):
-   for key in ['preview.mp4','recipe.json','overlay.mov','card.mp4']:yield p/key
+   for key in ['preview.mp4','recipe.json','overlay.mov','card.mp4','asset.png','plate.bin']:yield p/key
  manifest=d/'generated.jsonl'
  if manifest.exists():
   for row in manifest.read_text(encoding='utf8').splitlines():
@@ -145,6 +145,10 @@ def handle(w,x):
  if learn:
   studio.progress='正在保存本机复盘和共享剪辑方法…'
   cut_learning.store(w,report)
+  try:
+   import visual_memory
+   report['designCount']=visual_memory.learn(w,w.clips)
+  except Exception:report['designCount']=-1
   seq3,_,current=plan(w)
   check(seq3==seq and current==files and fingerprint==cut_learning.pack(w,studio.read(w))[0],'写入经验时工程已改变，保留未清理文件')
  paths=[w.d/k for k in files]
@@ -168,6 +172,7 @@ def handle(w,x):
  suffix=''
  if report:
   suffix='\nAI 学习已保存'+('（按旧版剪辑表恢复初剪）' if report['legacy'] else '')+'\n观察 · '+report['evidence']+'\n推测 · '+report['hypothesis']+'\n经验 · '+(report['advice'] or '没有可复用的变化，不加入后续建议')
+  if report.get('designCount'):suffix+=('\n品牌审美记录 · '+str(report['designCount'])+' 条' if report['designCount']>0 else '\n审美记录未写入')
   if report.get('schema')==2:
    suffix+=f"\n{report['project']['status']} · {len(report['caseIndex'])} 个改动样例 · {report['visualCount']} 组画面 · {len(report['rules'])} 条经验记录"
    if report.get('memory'):suffix+=' · 当前可用方法 '+str(report['memory']['active'])+' 条'
