@@ -14,7 +14,7 @@ def probe(exe,env,d):
     for line in p.stdout:
      obj=json.loads(line)
      if obj.get('id')==i:return obj['result']
-    raise ValueError('无法读取 Codex 额度')
+    raise ValueError('无法读取 Agent 额度')
   send('initialize',1,dict(clientInfo=dict(name='ai_cut',version='1.0')))
   send('initialized')
   return send('account/rateLimits/read',2)['rateLimits']
@@ -25,8 +25,10 @@ cancel_event=ContextVar('cancel_event',default=None)
 current=ContextVar('quota',default=None)
 mutex=threading.RLock()
 def bind(w):
+ import agent_host
  p=getattr(w,'target',None)
  name=os.path.normcase(os.path.realpath(p[0] if p else w.project))
+ if agent_host.external():name+='|agent='+agent_host.config['name']
  f=w.tools.parent/'.director-projects'/'usage'/(hashlib.sha256(name.encode()).hexdigest()+'.json')
  current.set(f)
  return f
@@ -56,7 +58,7 @@ def action(f,x=None):
   return save(f,s)
 def check_open():
  f=current.get()
- if f:check(not action(f)['paused'],'本工程 Codex 已暂停，请在顶部选择重新开启。')
+ if f:check(not action(f)['paused'],'本工程 Agent 已暂停，请在顶部选择重新开启。')
 def record_usage(f,raw):
  # Only aggregate turn counts. Never persist prompts or model output.
  tokens=reported=0
@@ -107,7 +109,7 @@ def measure(f,exe,env,d):
  except Exception:
   with mutex:
    s=read(f);s.update(paused=True,notice='stop',reason='账号用量读取失败，无法计量');save(f,s)
-  raise ValueError('无法读取账号用量，已暂停本工程 Codex')
+  raise ValueError('无法读取账号用量，已暂停本工程 Agent')
 # A trailing sample can arrive after the last turn. Only measure the most
 # recent batch and never reassign a different project's later activity.
 epoch=0
@@ -158,4 +160,3 @@ def run(cmd,**kw):
   record_usage(f,out)
   b=measure(*args);delta(f,a,b);check_open()
   trailing(f,cmd[0],kw['env'],b,serial)
-

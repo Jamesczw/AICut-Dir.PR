@@ -27,7 +27,7 @@ function shotClipDialog(j,first,provided=''){
  const label=t=>{const a=el(b,'label',t);a.style.cssText='display:block;margin:14px 0 5px;font-weight:600';return a}
  const menu=items=>{const a=crSelect(b,items);a.style.cssText='width:100%;max-width:100%;padding:8px';return a}
  label('制作方式')
- const method=menu([['scene','三维运镜 · Three.js'],['gif','动态图片 · GPT Image GIF'],['pro','专业视频模型 · 预留，未接入']])
+ const method=menu([['scene','三维运镜 · Three.js'],['gif','动态图片 · Agent 生图 GIF'],['pro','专业视频模型 · 预留，未接入']])
  method.value=first;method.options[2].disabled=true
  label('参考图')
  const source=menu([['',''],...images.map(k=>[k,studioData.library[k].label||studioData.library[k].name]),['path','粘贴本地图片路径…']])
@@ -35,7 +35,7 @@ function shotClipDialog(j,first,provided=''){
  const path=crInput(b,'本地图片完整路径 · PNG / JPG / WebP')
  const thumb=el(b,'img',null);thumb.alt='本镜参考图';thumb.style.cssText='max-height:118px;max-width:100%;object-fit:contain;margin:9px auto'
  const styleLabel=label('场景')
- const style=menu([['auto','Astra 自动设计'],['gallery','三维展台 · 环绕展示'],['portal','穿越光环 · 镜头推进'],['drift','景深运镜 · 全屏推近']])
+ const style=menu([['auto','Agent 自动设计'],['gallery','三维展台 · 环绕展示'],['portal','穿越光环 · 镜头推进'],['drift','景深运镜 · 全屏推近']])
  const fitLabel=label('画幅适配')
  const fit=menu([['fit','保留主体 · 柔化背景补边'],['cover','铺满画面 · 居中裁切'],['alpha','透明背景 · ProRes 4444 MOV']])
  label('画面和动作要求')
@@ -48,7 +48,7 @@ function shotClipDialog(j,first,provided=''){
  seconds.min=.1;seconds.step=.1;seconds.max=30
  el(b,'small','单次最多 30 秒。采用时按 V1 镜头长度截取或循环，不移动其他剪点。')
  const note=el(b,'p','');note.style.cssText='line-height:1.65;color:#bdd5db'
- const allow=crCheck(crRow(b),'已核对发送内容，同意使用当前 ChatGPT 账号额度',false)
+ const allow=crCheck(crRow(b),'已核对发送内容，同意使用当前 Agent 账号额度',false)
  const button=control($('bar'),'button','生成动画候选',async()=>{
   if(!prompt.value.trim())throw Error('请填写画面或动作要求')
   if(!allow.checked)throw Error('请先核对发送内容并确认账号额度')
@@ -73,7 +73,7 @@ function shotClipDialog(j,first,provided=''){
  button.className='primary'
  function update(){
   const gif=method.value==='gif',key=source.value
-  source.options[0].textContent=gif?'仅用文字生成 GIF':'GPT Image 新生成 1 张底图'
+  source.options[0].textContent=gif?'仅用文字生成 GIF':'Agent 生图 新生成 1 张底图'
   styleLabel.hidden=style.hidden=gif;fitLabel.hidden=fit.hidden=!gif
   styleLabel.style.display=gif?'none':'block';fitLabel.style.display=gif?'block':'none'
   style.style.display=gif?'none':'block';fit.style.display=gif?'block':'none'
@@ -81,8 +81,8 @@ function shotClipDialog(j,first,provided=''){
   const img=studioData.library[key];thumb.style.display=img?'block':'none'
   if(img)thumb.src=img.url
   note.textContent=gif?
-   '将发送动作描述和画幅'+(key?'，并上传所选参考图的去除元数据副本':'')+'，生成一次 GIF。在本机循环编码，原始分辨率由 GPT Image 决定。'+(fit.value==='alpha'?' 无透明通道时保留为 MP4 并提示。':''):
-   'Astra · '+levels[strength()]+' 读取画面要求，设计运镜和光色。'+(key?'参考图仅在本机渲染，不上传。':'另用 GPT Image 生成 1 张底图，也加入本镜候选。')+' 输出无声 MP4。'
+   '将发送动作描述和画幅'+(key?'，并上传所选参考图的去除元数据副本':'')+'，生成一次 GIF。在本机循环编码，原始分辨率由 Agent 生图 决定。'+(fit.value==='alpha'?' 无透明通道时保留为 MP4 并提示。':''):
+   'Agent · '+levels[strength()]+' 读取画面要求，设计运镜和光色。'+(key?'参考图仅在本机渲染，不上传。':'另用 Agent 生图 生成 1 张底图，也加入本镜候选。')+' 输出无声 MP4。'
   allow.checked=false
  }
  for(const e of [source,method,fit])e.onchange=update

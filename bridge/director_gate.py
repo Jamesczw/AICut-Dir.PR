@@ -1,3 +1,4 @@
+import agent_host as host_agent
 """Independent sequence handoff and persistent project-wide director lock."""
 import os,hashlib,json,time
 from pathlib import Path
@@ -18,11 +19,11 @@ def mode(w):
  return 'review' if (w.d/'director-native.json').is_file() else 'first'
 
 def external_media(w):
- # A Codex-created cut can already exist in Premiere without a panel-native
+ # A Agent-created cut can already exist in Premiere without a panel-native
  # director checkpoint. This only enables the single-shot return panel.
  if not getattr(w,'target',None) or not any(r[0]=='V1' for r in getattr(w,'clips',[])):return False
  import project_chat
- try:return project_chat.record(project_chat.workspace(w)).get('source')=='codex'
+ try:return project_chat.record(project_chat.workspace(w)).get('source') in ('codex','agent')
  except (OSError,ValueError):return False
 
 def allow(w,path,op=''):
@@ -38,7 +39,7 @@ def allow(w,path,op=''):
   allowed['/motion']=['studioPreview','apply']
   allowed['/studio'].append('composeBrief')
   if path=='/open-remotion':return
- check(director or path in ('/ime','/reference-cut') or op in allowed.get(path,[]),'请先在 Codex 导演完成原片粗剪并写入当前序列')
+ check(director or path in ('/ime','/reference-cut') or op in allowed.get(path,[]),'请先在 Agent 导演完成原片粗剪并写入当前序列')
 
 def synced(w,draft,rev,tracks):
  import edit_recipe
@@ -60,4 +61,4 @@ def manual(w,x):
  check(record['scope']==w.scope,'粗剪属于其他序列')
  for f in keys(w):
   edit_recipe.save_json(f,dict(project=w.target[0],draft=record['draft'],scope=w.scope,at=time.time()))
- return dict(message='已进入人工精修。本工程所有序列均已关闭 Codex 导演。')
+ return dict(message='已进入人工精修。本工程所有序列均已关闭 Agent 导演。')

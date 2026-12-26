@@ -201,6 +201,10 @@ def adopt(w,s,x,lane='V1',expected=None):
  else:clip.replace(placed)
  verify_clip(w,placed,n);studio.generated(w,placed)
  guard(w,s,x)
+ if u.get('codeSource'):
+  import project_chat
+  links=w.d/'code-links';links.mkdir(exist_ok=True)
+  project_chat.save(links/(placed.name+'.json'),dict(source=u['codeSource'],stamp=studio.media_key(placed)))
  msg=direct.put(w,h,[(lane,a,b,placed)],data)
  if lane!='V1':
   u['lastTrack']=lane;studio.save(w,s)
@@ -209,4 +213,3 @@ def adopt(w,s,x,lane='V1',expected=None):
  s.update(sequence=h[5],sequenceProject=h[1])
  studio.save(w,s)
  return studio.view(w,s,msg+f' · {c["id"]} · V1 第 {a}–{b-1} 帧，已回读核对')
-

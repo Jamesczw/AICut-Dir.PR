@@ -1,4 +1,5 @@
-"""Versioned Codex returns, scoped by saved project, sequence, script and shot."""
+import agent_host as host_agent
+"""Versioned Agent returns, scoped by saved project, sequence, script and shot."""
 import os,winreg,json,time,wave,re,project_chat
 from pathlib import Path
 from PIL import Image,ImageOps
@@ -6,8 +7,9 @@ import studio,contexts,shot_media,direct,timeline,sound
 from clockrate import dims,rate,fps,samples
 from workflow import check
 TYPES={'image':('图片','.png .jpg .jpeg .webp'),'video':('视频','.mp4 .mov .m4v .webm .gif'),'audio':('音频','.wav .mp3 .flac .aac .m4a .ogg')}
-MISSING='此操作需安装 Codex 软件。请安装或更新支持 Codex 的 ChatGPT 桌面端后重试。'
+MISSING='未找到工程对话入口，请检查当前 Agent 的桌面应用及协议关联。'
 def installed():
+ if host_agent.external():return True # keep the task even when deep linking is unavailable
  try:
   with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,'codex') as k:winreg.QueryValueEx(k,'URL Protocol')
   return True
@@ -20,12 +22,13 @@ def launch(folder,shot,kind,w):
  check(base==workspace(w),'回传目录与工程不符')
  prompt=('使用 $ai-cut-director 处理 '+shot+' '+TYPES[kind][0]+'任务。读取「'+str(folder/'task.json')+
          '」，按要求将最终成品以新文件名保存到「'+str(folder/'output')+'」。不要操作时间轴或覆盖旧版本。')
+ if kind=='video':prompt+=' 如果使用代码生成，先以任务 scope 创建独立可编辑源工程并打开 Remotion Studio 实时预览，等待我确认后再用 editable.py export --confirmed --task 指定当前 task.json 回传。'
  project_chat.save(base/'latest-task.json',dict(task=str(folder/'task.json'),output=str(folder/'output'),shot=shot,kind=kind,scope=w.scope))
  try:
   project_chat.open_for(w)
   message='已请求打开工程原对话。请在该对话粘贴下方指令并发送。'
  except Exception as exc:
-  message='回传任务已保留。'+str(exc)[:220]+' 请通过顶部「工程对话」重连后再发送此指令。'
+  message='回传任务已保留。'+str(exc)[:220]+' 可在当前 Agent 原对话粘贴下方指令。'
  return dict(prompt=prompt,message=message)
 
 def task_dir(w,job):
@@ -122,15 +125,22 @@ def sync(w,s):
      with wave.open(str(out)) as a:duration=a.getnframes()/a.getframerate()
      if job.get('purpose') in ('music','fx'):
       d,bank=sound.get(w)
-      u=sound.analyze(w,out,'Codex · '+f.name,job['purpose'])
+      u=sound.analyze(w,out,'Agent · '+f.name,job['purpose'])
       receipt=[key,f.name,before]
       if not any(v.get('receipt')==receipt for v in bank['items']):
        u.update(local=True,sourceKey=k,returned=True,receipt=receipt)
        bank['items'].append(u);bank['rev']+=1;sound.save(d,bank)
      s['library'][k]=dict(path=str(out),seconds=duration);keys.insert(0,k)
-    else:k=shot_media.output(w,s,c,out,'Codex')
+    else:k=shot_media.output(w,s,c,out,'Agent')
     s['library'][k].update(created=True,relayKind=kind,relayVersion=ver,requirements=job.get('requirements',''),repairOf=job.get('repair',''),received=time.time(),task=key,
-      label=f"Codex {TYPES[kind][0]} · V{ver:03d} · {f.name}")
+      label=f"Agent {TYPES[kind][0]} · V{ver:03d} · {f.name}")
+    match=re.fullmatch('code-([a-f0-9]{32})-([a-f0-9]{32})[.]mp4',f.name)
+    if kind=='video' and match:
+     import editable
+     source=editable.folder(w.scope,match[1])
+     rendered=editable.output(source)/match[2]
+     if (rendered/'receipt.json').is_file() and (rendered/'movie.mp4').is_file() and (rendered/'movie.mp4').stat().st_size==before[0]:
+      s['library'][k]['codeSource']=source.name
     job['files'][f.name]=before;changed+=1
    except Exception as exc:
     problem+=f.name+' 暂未导入 '+str(exc)[:100]+'。'

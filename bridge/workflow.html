@@ -55,29 +55,29 @@ body>main>section{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-
 </style>
 <div id="accountGate" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div>
 <div class="brand">◩　AI CUT DIRECTOR</div>
-<h2 id="accountTitle">正在检测本机 ChatGPT 登录…</h2>
-<p id="accountNote" role="status" aria-live="polite">正在连接本机 Codex。</p>
+<h2 id="accountTitle">正在检测本机 Agent 登录…</h2>
+<p id="accountNote" role="status" aria-live="polite">正在连接本机 Agent。</p>
 <div class="row"><button class="primary" id="signIn" hidden>打开登录网页</button><button id="recheckLogin" hidden>重新检测</button><button id="pickCli">手动指定位置</button></div><div id="envNote" style="white-space:pre-wrap;max-height:32vh;overflow:auto"></div>
 <small>请只在官方登录网页输入账号信息。扩展不会收集密码或验证码。</small>
 </div></div>
 <header><strong>◩　AI CUT</strong><b id="headerTitle">载入项目…</b><span id="ver" class="badge"></span><small id="pr" class="end"></small><button id="projectChat" hidden disabled>工程对话 ↗</button><button id="history">审核记录</button><a id="timeline" href="/timeline">多轨时间轴 ↗</a></header>
 <main><nav><small>制作进度</small><div id="steps"></div><div id="stage"><small id="progress"></small><button id="overview">查看本阶段清单 ↗</button></div></nav>
-<section><div class="row" id="head"><b id="heading"></b><small id="status"></small><button id="chatLogin" title="点击重新检测本机 Codex 登录" style="font-size:12px;padding:4px 8px;white-space:nowrap">检测 ChatGPT…</button><button id="sheet" class="end">查看审件</button><button id="linkPr">定位到 Pr</button></div>
+<section><div class="row" id="head"><b id="heading"></b><small id="status"></small><button id="chatLogin" title="点击重新检测本机 Agent 登录" style="font-size:12px;padding:4px 8px;white-space:nowrap">检测 Agent…</button><button id="sheet" class="end">查看审件</button><button id="linkPr">定位到 Pr</button></div>
 <small id="chatHelp" role="status" style="color:#ffb888" hidden></small><div id="preview"><div id="screen"><div id="early" hidden style="padding:6%;max-height:100%;overflow:auto;white-space:pre-wrap"></div><video id="v" controls playsinline preload="metadata"></video></div><div id="list"></div></div>
 <div id="delivery" hidden>
 <button id="finishCut" class="primary">确定终稿</button>
 <button id="finishLearn" style="display:block;margin-top:12px">确定终稿并AI学习</button>
 <label for="learnNote" style="display:block;margin-top:16px">终稿取舍说明（可选）</label>
-<textarea id="learnNote" rows="2" maxlength="400" style="width:100%;box-sizing:border-box" placeholder="例如，签约段改成近景是为了强调成交。留空由 Codex 根据证据推测。"></textarea>
-<small style="display:block;margin-top:12px;line-height:1.7;color:#aebdcb">选择确定终稿将自动清除 AI 剪辑过程中产生的未引用数据与素材，不影响该工程与原素材。<br><br>选择确定终稿并AI学习将先在本机解析工程。Codex 会收到脚本节选、相关转写、取舍说明、改动镜头的抽帧、轨道和效果统计。工程原件与完整音视频留在本机。学习结果保存至本机共享经验库，再按相同范围清理。学习失败不清理。</small>
+<textarea id="learnNote" rows="2" maxlength="400" style="width:100%;box-sizing:border-box" placeholder="例如，签约段改成近景是为了强调成交。留空由 Agent 根据证据推测。"></textarea>
+<small style="display:block;margin-top:12px;line-height:1.7;color:#aebdcb">选择确定终稿将自动清除 AI 剪辑过程中产生的未引用数据与素材，不影响该工程与原素材。<br><br>选择确定终稿并AI学习将先在本机解析工程。Agent 会收到脚本节选、相关转写、取舍说明、改动镜头的抽帧、轨道和效果统计。工程原件与完整音视频留在本机。学习结果保存至本机共享经验库，再按相同范围清理。学习失败不清理。</small>
 <div id="finishMsg" role="status" aria-live="polite" style="white-space:pre-wrap;line-height:1.6;margin-top:12px"></div></div>
 
 <div id="stageForm" hidden></div><div id="prPick">在 Premiere 时间轴单击一个素材</div><div id="capZone" hidden>
 <article><b>语音识别 · A1 原声</b><p>生成 SRT 并在当前序列建立字幕轨。再次识别会增加字幕轨。</p>
 <label><input type="checkbox" id="proof" checked> 参考已有字幕校正专名</label>
-<label><input type="checkbox" id="sentenceBreak"> Codex 语义断行</label>
+<label><input type="checkbox" id="sentenceBreak"> Agent 语义断行</label>
 <label>双语字幕 <select id="translateTo"><option value="">仅原文</option><option>英语</option><option>日语</option><option>韩语</option><option>西班牙语</option><option>法语</option></select></label>
-<label><input type="checkbox" id="astraProof"> Astra 轻度校对专名与同音字</label><div class="row" style="flex-wrap:wrap"><button id="recognize" class="primary">自动识别并导入 SRT</button>
+<label><input type="checkbox" id="astraProof"> Agent 轻度校对专名与同音字</label><div class="row" style="flex-wrap:wrap"><button id="recognize" class="primary">自动识别并导入 SRT</button>
 <div id="captionStatus" hidden style="flex:1 1 156px;min-width:0;overflow-wrap:anywhere"><small id="captionStep" role="status"></small><progress id="captionBar" aria-label="字幕识别进度" style="width:100%;height:9px;accent-color:#83e8cb"></progress></div></div></article>
 <article><b>AI 花字制作 · 透明 MOV</b>
 <textarea id="titleCopy" rows="2" maxlength="200" placeholder="输入要呈现的文字，或选择分镜文案制作花字。"></textarea>
@@ -139,7 +139,7 @@ if(embedded){
 }
 
 if(embedded)document.documentElement.classList.add('prPanel')
-const $=id=>document.getElementById(id),v=$('v'),stages=['','分镜脚本','旁白制作',embedded?'补充素材':'素材审核','生成审看','视频粗剪','视觉包装','音乐音效','字幕花字','最终交付','Codex 生成素材','Codex 导演剪辑'],token='@@TOKEN@@';
+const $=id=>document.getElementById(id),v=$('v'),stages=['','分镜脚本','旁白制作',embedded?'补充素材':'素材审核','生成审看','视频粗剪','视觉包装','音乐音效','字幕花字','最终交付','Agent 生成素材','Agent 导演剪辑'],token='@@TOKEN@@';
 let picked=null,latest='',drafts=new Map(),uploadTarget=null;let s,i=0,chosen=null,candidates=[],freeze=null,dirty=false,work=false,phase=0,confirming=null;
 const fps=()=>s?.fps||25,nominal=()=>Math.round(fps()),fpsLabel=()=>Number(fps().toFixed(3))+' fps'
 const text=(id,t)=>$(id).textContent=t, say=t=>text('hint',t),tc=f=>[Math.floor(f/(60*nominal())),Math.floor(f/nominal())%60,Math.floor(f)%nominal()].map(n=>String(n).padStart(2,'0')).join(':'),clip=()=>s.clips[i],frame=()=>freeze??picked?.frame??Math.max(clip()?.a||0,Math.min((clip()?.b||1)-1,Math.floor((v.currentTime||0)*fps()+.0001)));
@@ -158,7 +158,7 @@ function updateChat(a){
  b.hidden=false
  b.disabled=waiting||!scope||scope!==a.scope||(!s||s.directorMode==='first')&&(!a.chat||a.chat==='none')
  b.textContent=waiting?'关联中…':a.chat==='retry'?'重连工程对话':Date.now()<chatNotice?'已请求打开 ↗':'工程对话 ↗'
- b.title=b.disabled&&!waiting?'确认导演方案并开始剪辑后自动关联':'在本工程的同一个 Codex 对话输入修改要求'
+ b.title=b.disabled&&!waiting?'确认导演方案并开始剪辑后自动关联':'在本工程的同一个 Agent 对话输入修改要求'
 }
 $('projectChat').onclick=async()=>{
  if(chatOpening||!scope)return
@@ -196,9 +196,9 @@ const choices={}
 function strength(n=s?.phase){return choices[strengthKey(n)]||'low'}
 function effortUI(p,n){
  const key=strengthKey(n)
- if(!key){el(p,'small','GPT-6.3 Astra · 轻度');return}
+ if(!key){el(p,'small','Agent · 轻度');return}
  const row=el(p,'div',null);row.className='row'
- el(row,'small','GPT-6.3 Astra · 推理强度')
+ el(row,'small','Agent · 推理强度')
  const menu=el(row,'select',null);menu.title='只对本环节生效，越高可能越慢、消耗越多'
  for(const [id,label] of Object.entries(levels))el(menu,'option',label).value=id
  try{choices[key]=sessionStorage.getItem('effort.'+key)||'low'}catch(_){}
@@ -263,15 +263,15 @@ function build(){
  total++;let b=el(nav,'button',null,()=>embedded?switchStage(n):showPhase(n));let passed=!!s.approved[n];el(b,'i',passed?'✓':n===s.phase?'●':'○');el(b,'span',stages[n]);b.className=n===s.phase?'now':passed?'passed':''}
  if(embedded){
   const entry=el(nav,'button',null,()=>switchStage(10))
-  entry.id='codexMedia';el(entry,'span','Codex 生成素材');entry.className=s.phase===10?'now':''
+  entry.id='agentMedia';el(entry,'span','Agent 生成素材');entry.className=s.phase===10?'now':''
   const match=Array.from(nav.children).find(b=>b.textContent.includes('补充素材'))
   if(match)match.after(entry)
   const buttons=Array.from(nav.children)
   const home=el(nav,'button',null,()=>switchStage(11));home.id='directorHome'
-  el(home,'span','Codex 导演');home.className=s.phase===11?'now':''
+  el(home,'span','Agent 导演');home.className=s.phase===11?'now':''
   nav.prepend(home)
   if(s.directorMode==='first')for(const b of buttons){b.disabled=true;b.title='导演粗剪写入序列后解锁'}
-  if(s.externalMedia){entry.disabled=false;entry.title='使用 Codex 已剪辑的当前序列'}
+  if(s.externalMedia){entry.disabled=false;entry.title='使用 Agent 已剪辑的当前序列'}
   if(s.directorMode==='manual'){home.disabled=true;home.title='本工程已永久退出导演模式';home.firstChild.textContent='人工精修'}
   $('history').disabled=s.directorMode==='first'
   for(const [label,id] of [['脚本与素材',1],['剪辑与后期',5],['交付',9]]){
@@ -342,7 +342,7 @@ async function saveFields(){
  say('已保存编辑')
 }
 async function switchStage(n){
- if(s.directorMode==='first'&&n!==11&&!(s.externalMedia&&n===10))throw Error('请先在 Codex 导演完成原片粗剪')
+ if(s.directorMode==='first'&&n!==11&&!(s.externalMedia&&n===10))throw Error('请先在 Agent 导演完成原片粗剪')
  if(s.directorMode==='manual'&&n===11)throw Error('本工程已进入人工精修')
  if(soundBusy||studioBusy)return say('正在处理，请稍候')
  await studioFlush();await saveFields()
@@ -386,7 +386,7 @@ function finishProject(learn){return run(async()=>{
   let req={version:s.version,revision:s.events.length,learn}
   if(learn)Object.assign(req,{learnMode:'deep-v2',note:$('learnNote').value.trim()})
   let p=await api('/finish',{...req,op:'preview'})
-  const notice=learn?'请确认工程已保存。将使用本机 ChatGPT 账号额度。Codex 会收到改动片段的前后抽帧、脚本节选、相关转写、选镜理由、取舍说明、轨道与可读效果统计。画面可能包含人物和品牌。可复用的方法供本机 Premiere 和 Codex 共用。学习失败不清理。\n':''
+  const notice=learn?'请确认工程已保存。将使用本机 Agent 账号额度。Agent 会收到改动片段的前后抽帧、脚本节选、相关转写、选镜理由、取舍说明、轨道与可读效果统计。画面可能包含人物和品牌。可复用的方法供本机 Premiere 和 Agent 共用。学习失败不清理。\n':''
   if(!await studioConfirm(notice+'确定「'+p.sequence+'」为终稿？将清理 '+p.count+' 个未引用的生成文件（'+p.mb+' MB），保留原素材、工程及已引用媒体。此操作不会导出视频。')){text('finishMsg','已取消，未清理');return}
   text('finishMsg',learn?'正在解析保存的工程与当前序列…':'正在复核引用并清理…')
   const start=Date.now()
@@ -472,7 +472,7 @@ if(embedded){
  const strip=el(document.body,'div',null)
  document.querySelector('header').after(strip)
  strip.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 10px;background:#14252a;font-size:12px;flex:none'
- const caption=el(strip,'span','Codex · 正在读取工程用量')
+ const caption=el(strip,'span','Agent · 正在读取工程用量')
  caption.style.flex='1'
  const manage=el(strip,'button','额度管理')
  manage.style.cssText='font-size:12px;padding:3px 7px'
@@ -482,12 +482,12 @@ if(embedded){
  box.style.cssText='background:#19212a;border:1px solid #45616b;border-radius:12px;padding:18px;max-width:440px;max-height:95%;overflow:auto'
  box.setAttribute('role','alertdialog')
  let last=null,pending=false,shown='',bound=''
- const paidLabels=new Set(['开始导演剪辑','按需 AI 复核一次','按意见返修画面','从断点续作','AI 检索并自动铺排','Codex 生成图片','Codex 生成视频','Codex 生成音频','开始 AI 剪辑','按时长调整','预览智能剪辑方案','AI 生成','生成预览','重新生成','自动选配到当前序列','情绪曲线配乐','Codex 生成候选','确定终稿并AI学习','更换脚本','＋ 上传脚本'])
+ const paidLabels=new Set(['开始导演剪辑','按需 AI 复核一次','按意见返修画面','从断点续作','AI 检索并自动铺排','Agent 生成图片','Agent 生成视频','Agent 生成音频','开始 AI 剪辑','按时长调整','预览智能剪辑方案','AI 生成','生成预览','重新生成','自动选配到当前序列','情绪曲线配乐','Agent 生成候选','确定终稿并AI学习','更换脚本','＋ 上传脚本'])
  function guard(){
   for(const b of document.querySelectorAll('button')){
    const off=!!last?.paused&&(paidLabels.has(b.textContent.trim())||['genFx','genMusic','generateSound'].includes(b.id)||(b.id==='recognize'&&$('astraProof').checked)||(b.textContent==='分析当前序列口播'&&b.closest('article')?.querySelector('input[type=checkbox]')?.checked))
    if(off&&!b.hasAttribute('data-quota')){
-    b.dataset.quota=b.title;b.title='请在额度管理中重新开启 Codex';b.setAttribute('aria-disabled','true');b.setAttribute('inert','')
+    b.dataset.quota=b.title;b.title='请在额度管理中重新开启 Agent';b.setAttribute('aria-disabled','true');b.setAttribute('inert','')
    }else if(!off&&b.hasAttribute('data-quota')){
     b.title=b.dataset.quota;delete b.dataset.quota;b.removeAttribute('aria-disabled');b.removeAttribute('inert')
    }
@@ -503,7 +503,8 @@ if(embedded){
   guard()
   const round=+(q.total-q.base).toFixed(4)
   const estimate=q.total?q.total+'%':q.calls||q.account!=null?'暂无可见增量':'暂无调用'
-  caption.textContent='Codex · 今日工程估算 '+estimate+(q.calls?' · '+q.calls+' 次':'')+(q.base?' · 本轮 '+(round?round+'%':'暂无增量'):'')+(q.paused?' · 已暂停':' · 8% 提醒 / 15% 暂停')
+  caption.textContent='Agent · 今日工程估算 '+estimate+(q.calls?' · '+q.calls+' 次':'')+(q.base?' · 本轮 '+(round?round+'%':'暂无增量'):'')+(q.paused?' · 已暂停':' · 8% 提醒 / 15% 暂停')
+  if(q.external)caption.textContent='Agent · 今日 '+(q.calls||0)+' 次请求 · 无百分比数据，无法自动限额'+(q.paused?' · 已暂停':'')
   caption.style.color=q.paused?'#ffac92':round>8?'#ffd386':'#84eac8'
   if(!q.notice)shown=''
   if(q.notice&&shown!==q.notice+q.day)popup(q)
@@ -511,12 +512,15 @@ if(embedded){
  function popup(q){
   shown=q.notice+q.day
   shade.style.display='flex';box.textContent=''
-  el(box,'b',q.paused?'Codex 已暂停'+(q.reason&&q.reason!=='已暂停'?' · '+q.reason:''):q.notice?'本工程本轮用量超过 8%':'工程额度管理')
+  el(box,'b',q.paused?'Agent 已暂停'+(q.reason&&q.reason!=='已暂停'?' · '+q.reason:''):q.notice?'本工程本轮用量超过 8%':'工程额度管理')
   el(box,'p',caption.textContent)
-  el(box,'p','本机每日零点清零并恢复接入，不改变账号实际额度。同一工程各序列累计。按本扩展发起调用期间的账号主窗口用量变化估算，非官方工程账单。并行会话、取整及延迟可能导致偏差。独立 Codex 对话不受此开关控制。')
+  if(q.external)el(box,'p','当前 Agent 未提供额度百分比，仅统计扩展请求次数。可手动暂停和恢复。')
+  else{
+  el(box,'p','本机每日零点清零并恢复接入，不改变账号实际额度。同一工程各序列累计。按本扩展发起调用期间的账号主窗口用量变化估算，非官方工程账单。并行会话、取整及延迟可能导致偏差。独立 Agent 对话不受此开关控制。')
   el(box,'p','本日已记录 '+(q.calls||0)+' 次调用，有令牌回报 '+(q.reported||0)+' 次'+(q.reported?'，输入与输出合计 '+q.tokens.toLocaleString()+' tokens（含缓存输入）':'')+'。无百分比增量不代表未消耗。结束后约 12 秒补采一次，相邻 45 秒内的批次合并估算，令牌数不直接折算额度。')
   if(q.account!=null)el(box,'p','最近采样 · 账号窗口 '+(q.minutes||'?')+' 分钟，已用 '+q.account+'%')
   if(q.paused)el(box,'p','重新开启后保留累计，重新计算下一轮 8% 和 15%。已中止的任务不会自动重跑。')
+  }
   const row=el(box,'div',null);row.className='row'
   function button(label,op){
    const b=el(row,'button',label)
@@ -530,14 +534,14 @@ if(embedded){
     finally{pending=false}
    }
   }
-  if(q.paused){button('保持暂停','ack');button('重新开启 Codex','resume')}
-  else{button('暂停 Codex 消耗','pause');button(q.notice?'知道了，继续':'关闭','ack')}
+  if(q.paused){button('保持暂停','ack');button('重新开启 Agent','resume')}
+  else{button('暂停 Agent 消耗','pause');button(q.notice?'知道了，继续':'关闭','ack')}
  }
  async function poll(){
   if(!scope||!loginReady||pending)return
   pending=true
   try{bound=scope;const data=await api('/usage');if(bound===scope)paint(data)}
-  catch(e){caption.textContent='Codex · 工程用量暂不可用'}
+  catch(e){caption.textContent='Agent · 工程用量暂不可用'}
   finally{pending=false}
  }
  manage.onclick=()=>{if(last)popup(last);else poll()}

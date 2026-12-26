@@ -3,7 +3,7 @@ const repairDrafts=new Map(),referenceDrafts=new Map(),relayDrafts=new Map(),rel
 let relayBusy=false
 function relayPrompt(r){
  if(!r.taskPrompt)return
- const b=openBox('Codex 工程对话');el(b,'p',r.message)
+ const b=openBox('Agent 工程对话');el(b,'p',r.message)
  const t=el(b,'textarea',null);t.rows=5;t.style.width='100%';t.value=r.taskPrompt;t.readOnly=true
  el($('bar'),'button','复制任务指令',()=>{t.select();if(document.execCommand('copy'))close()})
 }
@@ -63,18 +63,18 @@ function drawRelay(box,d){
  const linkFrames=crCheck(panel,'视频生成时提取相邻镜头首尾帧作参考（本机任务目录）',false)
  const actions=row(panel)
  for(const [kind,label] of Object.entries(relayLabels)){
-  const btn=control(actions,'button','Codex 生成'+label,async()=>{
-   statusStudio('正在打开 Codex…')
+  const btn=control(actions,'button','Agent 生成'+label,async()=>{
+   statusStudio('正在打开 Agent…')
    try{const r=await relayAPI('open',{kind,shot:id,index:j,brief:brief.value,boundary:linkFrames.checked,repair:repairDrafts.get(draftKey)||'',refs:refs.value.split(/\r?\n/).map(t=>t.trim()).filter(Boolean)});relayUpdate(r,j);relayPrompt(r)}
    catch(e){
     statusStudio(e.message)
     const b=openBox('无法发起生成');el(b,'p',e.message)
-    if(e.message.includes('安装 Codex'))el(b,'small','请安装支持 Codex 的桌面应用，并确认已注册 codex:// 链接。')
+    if(e.message.includes('安装 Agent'))el(b,'small','请检查当前 Agent 是否支持工程对话跳转。')
    }
   })
   btn.style.flex='1 1 115px'
  }
- el(panel,'small','同一工程共用一个 Codex 对话。在原对话粘贴任务指令并发送，成品自动回传。')
+ el(panel,'small','同一工程共用一个 Agent 对话。在原对话粘贴任务指令并发送，成品自动回传。')
  const head=row(box)
  el(head,'b',id+' · 回传候选')
  const refresh=control(head,'button','刷新落点与候选',()=>relaySync(true));refresh.style.marginLeft='auto'

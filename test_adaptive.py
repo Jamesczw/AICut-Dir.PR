@@ -23,7 +23,7 @@ class Director(unittest.TestCase):
   self.temp=tempfile.TemporaryDirectory()
   self.addCleanup(self.temp.cleanup)
   self.root=Path(self.temp.name)
-  tools=Path(os.getenv('AICUT_TEST_TOOLS',self.temp.name))
+  tools=Path(os.getenv('AICUT_TEST_TOOLS',self.root/'.director-tools'))
   self.w=SimpleNamespace(project=self.root,d=self.root,tools=tools,label='Test',scope='scope',active=lambda v:None)
   self.d=df.taskdir(self.w,'a'*32);self.d.mkdir(parents=True)
   self.h=['','test.prproj','test','','160x160','1','4','3','10160640000','TIMELINE2','free','free','VONLY1','PCM1','NATIVE1','DOC:test','SPARSE1','CUT2','DIALOG1']

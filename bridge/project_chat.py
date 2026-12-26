@@ -1,4 +1,5 @@
-"""One durable, interactive Codex conversation per saved Premiere project.
+import agent_host as host_agent
+"""One durable, interactive Agent conversation per saved Premiere project.
 No model turns, shell commands, account files or app databases are used here.
 """
 import contextlib, hashlib, json, msvcrt, os, queue, re, subprocess, sys
@@ -6,9 +7,9 @@ import tempfile, threading, time, uuid
 from pathlib import Path
 
 INVALID='工程对话记录异常。请在原对话核对绑定，未另建对话。'
-MISSING='未能打开已绑定的 Codex 对话。请检查桌面端、登录账号和对话是否可用，未另建对话。'
+MISSING='未能打开已绑定的 Agent 对话。请检查桌面端、登录账号和对话是否可用，未另建对话。'
 ACCOUNT='请切回该工程绑定的 ChatGPT 账号和工作区，未另建对话。'
-INTERRUPTED='上次创建对话的结果不明确。请在 Codex 原对话运行绑定命令，避免重复创建。'
+INTERRUPTED='上次创建对话的结果不明确。请在 Agent 原对话运行绑定命令，避免重复创建。'
 PENDING='正在连接工程对话，请稍候。'
 def require(ok,message=INVALID):
  if not ok:raise ValueError(message)
@@ -21,6 +22,7 @@ def location(parent,path):
  parent=Path(parent)
  if parent.name!='.director-projects':parent=parent/'.director-projects'
  key=hashlib.sha256(os.path.normcase(os.path.realpath(path)).encode('utf8')).hexdigest()
+ if host_agent.external():key=hashlib.sha256((host_agent.config['name']+':'+key).encode()).hexdigest()
  base=parent/'codex-projects'/key
  require(base.resolve()==parent.parent.resolve()/'.director-projects'/'codex-projects'/key)
  return base
@@ -49,6 +51,7 @@ def exclusive(base):
    fp.seek(0);msvcrt.locking(fp.fileno(),msvcrt.LK_UNLCK,1)
 
 def record(base):
+ if host_agent.external():return host_agent.record(base)
  state=base/'conversation.json'
  if state.exists():
   try:
@@ -90,11 +93,11 @@ class Server:
   self.seq+=1
   self.send(dict(id=self.seq,method=method,params=params))
   try:x=self.messages.get(timeout=10)
-  except queue.Empty:raise ValueError('Codex 本机连接超时，请检查桌面端后重试。') from None
+  except queue.Empty:raise ValueError('Agent 本机连接超时，请检查桌面端后重试。') from None
   require(x and x.get('id')==self.seq,MISSING)
   if 'error' in x:
    if method=='thread/read':raise ValueError(MISSING)
-   raise ValueError('本机 Codex 未完成 '+method+'，请先运行环境自检或更新桌面端。')
+   raise ValueError('本机 Agent 未完成 '+method+'，请先运行环境自检或更新桌面端。')
   return x['result']
  def initialize(self):
   self.call('initialize',clientInfo=dict(name='ai_cut_director',title='AI Cut Director',version='1.5.0'),
@@ -103,12 +106,13 @@ class Server:
 
 @contextlib.contextmanager
 def connection():
+ require(not host_agent.external(),"当前工程使用其他 Agent")
  import astra
  cwd=tempfile.gettempdir()
  exe,env,kind=astra.session(cwd)
  require(kind=='ready',astra.SIGN_IN)
  require(Path(env['CODEX_HOME'])==Path(astra.chat_env()['CODEX_HOME']),
-         '扩展与桌面端使用不同的 Codex 目录，请先统一登录配置。')
+         '扩展与桌面端使用不同的 Agent 目录，请先统一登录配置。')
  rpc=Server(exe,env,cwd)
  try:
   rpc.initialize()
@@ -180,16 +184,18 @@ def bind(path,thread):
  p=Path(path)
  require(p.is_absolute() and p.suffix.lower()=='.prproj' and p.is_file(),'请提供已保存的 Premiere 工程完整路径。')
  base=location(mcp.root().parent.parent,p)
- ensure(base,p,tid(thread))
+ if host_agent.external():host_agent.connect(base,p,host_agent.thread(thread))
+ else:ensure(base,p,tid(thread))
  return base
 
 def mark_origin(work):
- # bind.py runs in the requesting Codex terminal. A long-lived MCP process
+ # bind.py runs in the requesting Agent terminal. A long-lived MCP process
  # or review service may have been launched by an entirely different thread.
  path=work/'Director.prproj'
- if not path.exists() and os.environ.get('CODEX_THREAD_ID') and (work/'timeline.xml').is_file():
+ if not path.exists() and host_agent.origin() and (work/'timeline.xml').is_file():
   base=location(work.parent.parent,path)
-  caller=tid(os.environ['CODEX_THREAD_ID'])
+  if host_agent.external():return host_agent.connect(base,path,host_agent.thread(host_agent.origin()))
+  caller=tid(host_agent.origin())
   with exclusive(base):
    r=record(base)
    if not r:
@@ -203,7 +209,7 @@ def current():
  require(a,'请在 Premiere 打开目标工程与扩展。')
  base=location(mcp.root().parent.parent,a[0])
  r=record(base)
- require(r.get('thread')==tid(os.environ.get('CODEX_THREAD_ID')),'当前对话与 Premiere 活动工程不符。')
+ require(r.get('thread')==(host_agent.thread(host_agent.origin()) if host_agent.external() else tid(host_agent.origin())),'当前对话与 Premiere 活动工程不符。')
  scope=contexts.key(*a[:2])
  result=dict(project=a[0],sequence=a[1],scope=scope,label=a[3],workspace=str(base))
  for file,key in (('project-context.json','context'),('latest-task.json','latest')):
@@ -227,6 +233,7 @@ def status(w):
    if base in _pending:return 'connecting'
    if base in _errors:return 'retry'
   if record(base).get('thread'):return 'ready'
+  if host_agent.external():return 'retry' if host_agent.chatfile(base).with_suffix('.pending').exists() else 'none'
   if (base/'conversation.json').exists() or (base/'opened.txt').exists():return 'retry'
  except Exception:return 'retry'
  return 'none'
@@ -238,7 +245,8 @@ def prepare(w):
   def run():
    try:
     context(w)
-    ensure(base,w.target[0])
+    if host_agent.external():host_agent.connect(base,w.target[0])
+    else:ensure(base,w.target[0])
     with _lock:_errors.pop(base,None)
    except Exception:
     with _lock:_errors[base]=True
@@ -257,6 +265,11 @@ def open_for(w):
  contexts.verify(w)
  base=workspace(w)
  require(status(w)!='none' or director_gate.mode(w)!='first','请先确认导演方案并开始剪辑。')
+ if host_agent.external():
+  context(w)
+  host_agent.connect(base,w.target[0],opening=True)
+  with _lock:_errors.pop(base,None)
+  return dict(message='已请求打开本工程的 Agent 对话。')
  require(relay.installed(),relay.MISSING)
  thread=ensure(base,w.target[0])
  contexts.verify(w)
@@ -264,7 +277,7 @@ def open_for(w):
  with _lock:_errors.pop(base,None)
  try:os.startfile('codex://threads/'+thread)
  except OSError:raise ValueError(relay.MISSING) from None
- return dict(message='已请求打开本工程的 Codex 对话，可在原对话输入修改要求。')
+ return dict(message='已请求打开本工程的 Agent 对话，可在原对话输入修改要求。')
 
 if __name__=='__main__':
  if sys.argv[1:]==['--current']:
@@ -272,6 +285,6 @@ if __name__=='__main__':
   except (ValueError,OSError) as e:raise SystemExit(str(e))
  if len(sys.argv)!=3 or sys.argv[1]!='--bind':raise SystemExit('project_chat.py --bind "<工程完整路径.prproj>"')
  try:
-  base=bind(sys.argv[2],os.environ.get('CODEX_THREAD_ID'))
-  print('已关联当前 Codex 对话，工作目录为',base)
+  base=bind(sys.argv[2],host_agent.origin())
+  print('已关联当前 Agent 对话，工作目录为',base)
  except (ValueError,OSError) as e:raise SystemExit(str(e))

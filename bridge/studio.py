@@ -501,7 +501,7 @@ def split_script(w,file):
  task=dict(job=uid(),scope=getattr(w,'scope',''),start=now,batch=now,stop=stop,text='本地读取脚本…')
  split_task=task;token=budget.cancel_event.set(stop)
  def report(i,n,start,end,total,count,cached):
-  verb='复用本地结果' if cached else 'Codex 拆镜'
+  verb='复用本地结果' if cached else 'Agent 拆镜'
   task.update(batch=time.monotonic(),text=f'{verb} · 第 {i}/{n} 批 · 原段 {start+1}–{end}/{total} · 前批已返回 {count} 镜')
  try:
   shots=parse(file)

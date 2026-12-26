@@ -316,7 +316,7 @@ def supplement(w,s,x,h,data):
   if batch and not context:raise ValueError('当前 V1 与原分镜无法逐镜对应，仍可在播放头手动采用')
   with tempfile.TemporaryDirectory(prefix='ac-supplement-') as tmp:
    for i in range(0,len(batch),24):
-    studio.progress=f'Codex 正在匹配补充画面 {i+1}–{min(i+24,len(batch))}/{len(batch)}'
+    studio.progress=f'Agent 正在匹配补充画面 {i+1}–{min(i+24,len(batch))}/{len(batch)}'
     for start in range(0,len(context),180):
      import contexts
      contexts.verify(w)

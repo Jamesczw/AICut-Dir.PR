@@ -1,4 +1,4 @@
-"""Local, scoped evidence for opt-in Codex final-cut analysis."""
+"""Local, scoped evidence for opt-in Agent final-cut analysis."""
 from pathlib import Path
 from collections import Counter
 import gzip, json, re, math, statistics, tempfile, subprocess as sp
@@ -302,7 +302,7 @@ def analyze(w,s,base,final,diff,request):
   # Keep direct evidence before optional context when the project is large.
   if len(json.dumps(payload,ensure_ascii=False))>78000:
    project['effects']=project.get('effects',[])[:2];payload['script']=summaries[:28]
-  studio.progress=f'Codex 正在复盘 {len(cases)} 个改动样例，含 {sum(bool(c["seen"]) for c in cases)} 组画面…'
+  studio.progress=f'Agent 正在复盘 {len(cases)} 个改动样例，含 {sum(bool(c["seen"]) for c in cases)} 组画面…'
   fields=dict(evidence='string',hypothesis='string',advice='string',rules=df.array(caseId='string',axis='string',when='string',method='string',avoid='string',judgment='string',priorId='string'))
   import contexts
   contexts.verify(w)

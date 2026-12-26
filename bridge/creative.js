@@ -93,7 +93,7 @@ function editTools(p,clock){
  const speech=el(p,'article',null);el(speech,'b','口播精剪')
  const bar=crRow(speech);el(bar,'small','停顿阈值')
  const pause=crSelect(bar,[[.65,'0.65 秒'],[.4,'0.40 秒'],[1,'1 秒'],[1.5,'1.5 秒']])
- const repeat=crCheck(bar,'Astra 识别重复与重录',true)
+ const repeat=crCheck(bar,'Agent 识别重复与重录',true)
  control(crRow(speech),'button','分析当前序列口播',()=>creativeReview('speech',{pause:+pause.value,repeats:repeat.checked},repeat.checked,'口播删减审核'))
  el(speech,'small','只处理从零开始的单段 V1 和可选的等长 A1，最长 30 分钟。识别重复时发送转写文本。先试听，确认后精剪。')
 }
@@ -105,21 +105,21 @@ function transitionTools(p){
 }
 function pictureDialog(j){
  const c=studioData.shots[j]
- let b=openBox(c.id+' · GPT Image 候选图')
- el(b,'small','使用本机 ChatGPT 账号。生图只发送提示词和目标画幅，不上传原片。每次生成一张，居中裁切至序列尺寸，采用后直接写入当前 V1。')
+ let b=openBox(c.id+' · Agent 生图 候选图')
+ el(b,'small','使用本机 Agent 账号。生图只发送提示词和目标画幅，不上传原片。每次生成一张，居中裁切至序列尺寸，采用后直接写入当前 V1。')
  let prompt=el(b,'textarea',null);prompt.rows=6;prompt.maxLength=2400
  prompt.style.cssText='width:100%;margin:12px 0'
  prompt.value=[c.desc||c.original,c.scale,'适配 '+s.size+' 画面，主体居中，预留裁切空间。'].filter(Boolean).join('，')
- const auth=crCheck(crRow(b),'允许 Astra 读取本镜分镜及提示词并消耗额度进行优化',false)
- const optimize=control(b,'button','Astra 优化提示词',async()=>{
+ const auth=crCheck(crRow(b),'允许 Agent 读取本镜分镜及提示词并消耗额度进行优化',false)
+ const optimize=control(b,'button','Agent 优化提示词',async()=>{
   if(!auth.checked)throw Error('请先勾选提示词优化授权')
   optimize.disabled=true
   try{prompt.value=(await creation('prompt',{index:j,style:prompt.value})).prompt;consent.checked=false;text('error','')}finally{optimize.disabled=false}
  })
- const consent=crCheck(crRow(b),'已核对提示词，同意使用当前 ChatGPT 账号的图片生成额度',false)
+ const consent=crCheck(crRow(b),'已核对提示词，同意使用当前 Agent 账号的图片生成额度',false)
  prompt.oninput=()=>consent.checked=false
  const generate=control($('bar'),'button','生成 1 张候选图',async()=>{
-  if(!consent.checked||!prompt.value.trim())throw Error('请填写提示词并确认使用 ChatGPT 额度')
+  if(!consent.checked||!prompt.value.trim())throw Error('请填写提示词并确认使用 Agent 额度')
   generate.disabled=true;generate.textContent='生成中，请勿重复提交…'
   prompt.disabled=optimize.disabled=true
   try{

@@ -1,4 +1,4 @@
-"""Model-free signal measurements, Codex cue decisions and frame-accurate PCM mixing."""
+"""Model-free signal measurements, Agent cue decisions and frame-accurate PCM mixing."""
 import math,re,wave,tempfile
 from pathlib import Path
 import numpy as np
@@ -123,7 +123,7 @@ def schedule(w,s,plan,data,ids,issues,report):
   chunk=shots[j:j+100];left,right=chunk[0][0],chunk[-1][1]
   for start in range(0,len(valid),48):
    part=valid[start:start+48];count+=1
-   report(w,f'等待 Codex 匹配 · {len(part)} 个音频，{len(chunk)} 个镜头 · 批次',count,total)
+   report(w,f'等待 Agent 匹配 · {len(part)} 个音频，{len(chunk)} 个镜头 · 批次',count,total)
    request=dict(brief=plan.get('directorBrief','')[:650],timeline=chunk,window=[left,right],total=end/fps(),
                 existing=[r for r in existing if r[2]<right and r[3]>left][:180],
                 locked=[[k,a/fps(),b/fps()] for k,a,b in pinned if a/fps()<right and b/fps()>left][:120],
@@ -210,4 +210,3 @@ def render(w,t,source,dest):
       block*=np.power(10.,-7*depth[:,None]/20)
      f.writeframesraw(np.round(block*32767).astype('<i2').tobytes())
   finally:del y
-

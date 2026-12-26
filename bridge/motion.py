@@ -206,18 +206,12 @@ def execute(w,x):
   lane=direct.free_lane(h,data,'V',a,b)
   msg=direct.put(w,h,[(lane,a,b,file)],data);jobs.pop(k,None);msg+=vm.record(w,file)
   return dict(message=msg+' · '+lane+' · 起始帧 '+str(a)+' · '+('透明 MOV' if file.suffix=='.mov' else '带背景 MP4'))
- if x.get('op')=='studioPreview':
-  import studio_launch,continuity
-  params=studio_launch.latest(w)
-  return continuity.card(w,dict(version=x['version'],copy=params['主文案'],sub=params['副标题'],studioRecipe=params),h,a,round(fps()*params['时长秒']),jobs)
+ check(x.get('op')!='studioPreview' and not x.get('remotion'),'请重连新版面板，先打开实时预览，再确认渲染。')
  check(x.get('op')=='render','无效操作')
  row=next((r for r in data if r[0]=='V1' and r[5]=='online' and direct.frames(r)[0]<=a<direct.frames(r)[1]),None)
  n=int(x['frames']);check(5<=n<=int(fps()*(5 if x.get('title') else 15)),'动画 5 帧到 15 秒，花字最长 5 秒')
  ref,_=fetch(w,x.get('ref'));asset,pixels=fetch(w,x.get('asset'),True)
  stage(w,'解析创意与画面')
- if x.get('remotion'):
-  check(not x.get('title') and x.get('opaque') and x.get('copy','').strip() and not asset and not ref,'Remotion 标题卡需要带背景、画面文字，不使用上传参考')
-  return __import__('continuity').card(w,x,h,a,n,jobs)
  p=design(w,x,row,a,n,ref,asset);key=uuid.uuid4().hex
  if p['kind'] in MULTI:
   import reference_cut

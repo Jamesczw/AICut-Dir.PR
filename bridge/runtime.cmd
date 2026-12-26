@@ -9,7 +9,7 @@ if not defined runtime for /f "usebackq delims=" %%P in (`where.exe python.exe 2
 if not defined runtime (
  if /i "%~1"=="--install" goto standalone
  if /i "%~1"=="--check-install" goto standalone
- echo Codex desktop Python runtime not found. Install or update Codex Desktop.
+ echo Python 3.11+ not found. Please reconnect your Agent.
  exit /b 1
 )
 if /i "%~1"=="mcp" goto mcp
@@ -34,5 +34,5 @@ exit /b %errorlevel%
 py.exe -3 -B "%~dp0setup_director.py" %* --system-python
 exit /b %errorlevel%
 :absent
-echo Install Codex Desktop with the Python runtime, or Python 3.11+ and Codex CLI for Skill only.
+echo Install Python 3.11+ and configure your Agent.
 exit /b 1

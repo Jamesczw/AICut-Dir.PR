@@ -14,7 +14,7 @@
 </style>
 <div id="soundZone" hidden>
 <article><div class="row"><b>音频创作</b><small class="end" id="stock"></small></div>
-<div class="bar"><button id="genMusic">Codex 生成音乐</button><button id="genFx">Codex 生成音效</button></div>
+<div class="bar"><button id="genMusic">Agent 生成音乐</button><button id="genFx">Agent 生成音效</button></div>
 <div class="bar"><button id="batch">＋ 上传本地音频</button><button id="match">自动选配</button></div>
 <div id="soundMsg" role="status"></div><input id="soundFiles" type="file" multiple hidden accept=".mp3,.wav,.ogg,.aac,.m4a,.flac">
 </article>
@@ -23,7 +23,7 @@
 <select id="cue"></select><small id="cueCurrent"></small>
 <div id="audioFolderBox"><label>本地音频库<input id="audioFolder" placeholder="粘贴本地音频库文件夹路径，包含子文件夹"></label>
 <button id="scanAudio" class="primary">自动检索并匹配</button>
-<small>本地提取节拍、能量和冲击点。Codex 结合台词、画面描述和剪点分段配乐及匹配音效，写入空闲上层音轨。完整音频保留在本机。</small>
+<small>本地提取节拍、能量和冲击点。Agent 结合台词、画面描述和剪点分段配乐及匹配音效，写入空闲上层音轨。完整音频保留在本机。</small>
 <div id="audioScanStatus" hidden role="status" style="padding:9px 0;overflow-wrap:anywhere;color:#85ebd0"><div id="audioScanText"></div><progress id="audioProgress" style="display:block;width:100%;accent-color:#85ebd0"></progress></div>
 <div id="audioSummary" style="overflow-wrap:anywhere;margin:7px 0"></div>
 <div id="audioPool" style="max-height:220px;overflow:auto"></div></div>

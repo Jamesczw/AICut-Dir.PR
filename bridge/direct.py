@@ -77,7 +77,10 @@ def compatible(w,path):
  check(not dest.is_symlink() and dest.samefile(p),'兼容文件名冲突')
  return dest
 
-def put(w,h,jobs,before,replace_lane=None,replace_exact_audio=False,position=None):
+def put(w,h,jobs,before,replace_lane=None,replace_exact_audio=False,position=None,code_node=None):
+ if code_node is not None:
+  check(len(jobs)==1 and len(jobs[0])==7 and re.fullmatch('[0-9]+',code_node),'选中片段标识无效')
+  return _put(w,h,jobs,before,code_node=code_node)
  args=(replace_lane,replace_exact_audio,position)
  if len(jobs)!=1 or replace_lane or jobs[0][0] in ('S','V1','A1'):return _put(w,h,jobs,before,*args)
  row=list(jobs[0]);p=Path(row[3])
@@ -98,13 +101,14 @@ def audio_batch(w,h,jobs,data,expected=None,failed=None):
   items.append(dict(lane=t,a=a,b=b,file=str(p),name=Path(p).name,stamp=key))
  return addon.run_batch(w,h,data,'音乐音效',items,initial=failed)[1]
 
-def _put(w,h,jobs,before,replace_lane=None,replace_exact_audio=False,position=None):
+def _put(w,h,jobs,before,replace_lane=None,replace_exact_audio=False,position=None,code_node=None):
  rows=jobs;source=bool(rows and len(rows[0])==6)
  partial=bool(rows and len(rows[0])==7)
  prefix=['DIALOG1'] if len(rows)==1 and rows[0][0]=='A1' and not replace_lane and 'DIALOG1' in h else []
  if partial:
   check(any(field.startswith('PATCH1:') for field in h) and not replace_lane and all(re.fullmatch('V[1-9][0-9]*',t) and 0<=a<b and off>=0 and kind in ('video','still') and (j>0 if t=='V1' else j==0) for t,a,b,p,off,kind,j in rows),'单镜任务无效')
   jobs=[r[:4] for r in rows];prefix=['PATCH1'+('\t'+str(position) if position is not None else '')]
+  if code_node is not None:prefix=['PATCH1\tCODE1\t'+code_node]
  if source:
   video_bridge(h)
   check(replace_lane=='V1' and all(t=='V1' and 0<=a<b and off>=0 and kind in ('video','still') for t,a,b,p,off,kind in rows),'原片任务无效')

@@ -122,7 +122,7 @@ async function runDesign(fromBank=false){
 soundEvent('scanAudio',()=>runDesign())
 async function audioInit(){
  document.documentElement.classList.toggle('audioMode',s.phase===7);$('soundZone').hidden=s.phase!==7;if(s.phase!==7)return
- if(!embedded)text('renderSound','生成 Premiere 分轨 XML');else {$('linkPr').hidden=true;text('match','Codex 编排已入库音频')}
+ if(!embedded)text('renderSound','生成 Premiere 分轨 XML');else {$('linkPr').hidden=true;text('match','Agent 编排已入库音频')}
  $('save').disabled=false;$('memo').placeholder='填写音乐、节奏、音量或音效修改意见…'
  if(embedded&&s.connected&&!soundBusy&&s.clips.length){
   try{msg((await api('/direct',{version:s.version,op:'sync'})).message)}catch(e){msg(e.message)}
@@ -152,12 +152,12 @@ for(let id of ['takeSound','changeSound'])soundEvent(id,async()=>{
 soundEvent('locate',async()=>{await api('/seek',{time:cue().a});msg('已定位到 '+tc(Math.round(cue().a*fps())))})
 function gen(k){
  if(!bank)return msg('请先读取当前序列')
- let music=k==='music',box=openBox(music?'Codex 生成音乐':'Codex 生成音效')
+ let music=k==='music',box=openBox(music?'Agent 生成音乐':'Agent 生成音效')
  el(box,'label','目标秒数')
  let sec=el(box,'input',null);sec.type='number';sec.step='.01';sec.value=music?30:1
  let prompt=el(box,'textarea',null);prompt.placeholder='输入创作需求、风格、节奏、音色或动作';prompt.rows=5;prompt.maxLength=1800
  el(box,'small','生成后回传当前工程序列的音频候选，试听后采用。')
- el($('bar'),'button','打开 Codex 对话',()=>soundAction(async()=>{
+ el($('bar'),'button','打开 Agent 对话',()=>soundAction(async()=>{
   if(!prompt.value.trim())throw Error('请填写生成需求')
   const r=await api('/relay',{version:s.version,op:'audioOpen',purpose:k,duration:+sec.value,brief:prompt.value.trim()})
   studioData=r;close();msg(r.message);relayPrompt(r)

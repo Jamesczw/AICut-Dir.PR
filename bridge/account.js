@@ -1,4 +1,4 @@
-// Codex owns the full web sign-in flow. No URL, secret or identity is returned here.
+// Agent owns the full web sign-in flow. No URL, secret or identity is returned here.
 let serviceFailures=0
 let loginReady=false,loginCheck=null,checkedAt=0,loginTimer=0
 function lockPanel(){
@@ -7,12 +7,13 @@ function lockPanel(){
  for(const e of document.querySelectorAll('body>header,body>main,body>footer,#modal'))e.inert=true
 }
 function showAccount(info){
+ $('pickCli').hidden=!!info.external
  const wasReady=loginReady,ok=info.ok===true
  const state=info.state,waiting=state==='pending'
  const btn=$('chatLogin')
- btn.textContent=ok?'ChatGPT 已登录':'重新检测登录'
+ btn.textContent=ok?'Agent 已连接':'重新检测登录'
  btn.style.color=ok?'var(--mint)':'#ffb888'
- btn.title='使用本机 Codex 的 ChatGPT 登录。点击重新检测。'
+ btn.title=info.external?'已接入能力 · '+(info.capabilities||[]).join(' / ')+'。点击重新检测。':'使用本机 Agent 登录。点击重新检测。'
  $('chatHelp').hidden=true
  if(ok){
   loginReady=true;$('accountGate').hidden=true
@@ -20,7 +21,7 @@ function showAccount(info){
   if(!wasReady)setTimeout(()=>run(observe),0)
  }else{
   lockPanel()
-  text('accountTitle',waiting?'等待浏览器授权':state==='missing'?'未找到本机 Codex':state==='error'?'暂时无法检测登录':'请先登录 ChatGPT')
+  text('accountTitle',waiting?'等待浏览器授权':state==='missing'?'未找到本机 Agent':state==='error'?'暂时无法检测登录':'请先登录 Agent')
   text('accountNote',info.message)
   $('signIn').hidden=!['signed_out','pending','retry'].includes(state)
   $('signIn').textContent=waiting||state==='retry'?'重新打开登录网页':'打开登录网页'
@@ -53,12 +54,12 @@ async function inspectDesk(action){
  if(loginCheck)await loginCheck
  clearTimeout(loginTimer)
  const locked=!loginReady
- if(locked){text('accountTitle','正在恢复 Codex 连接');text('envNote','定位 Windows 应用包、验证登录并检查本机组件…')}
+ if(locked){text('accountTitle','正在恢复 Agent 连接');text('envNote','验证当前 Agent 连接并检查本机组件…')}
  $('pickCli').disabled=$('recheckLogin').disabled=true
  loginCheck=(async()=>{
   try{
    const r=await api('/environment',{action},{'X-Director':'panel'})
-   const summary=[r.ok?'✓ Codex · '+r.source:'Codex · '+r.message,...Object.entries(r.components).map(([k,v])=>(v?'✓ ':'需检查 · ')+k)].join('\n')
+   const summary=[r.ok?'✓ Agent · '+r.source+(r.capabilities?' · '+r.capabilities.join(' / '):''):'Agent · '+r.message,...Object.entries(r.components).map(([k,v])=>(v?'✓ ':'需检查 · ')+k)].join('\n')
    showAccount(r)
    if(!r.ok)text('envNote',summary)
    else if(!locked){const box=openBox('本机环境自检');el(box,'p',summary).style.whiteSpace='pre-wrap'}

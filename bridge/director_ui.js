@@ -22,7 +22,7 @@ function visualBrand(parent){
    }
    select.onchange=()=>show(data.profiles.find(b=>b.name===select.value)||{})
    draw()
-   el(panel,'small','同名保存会更新共用规范，绑定当前工程。品牌色、字体和规范参与 Codex 决策，标志路径仅本机使用。')
+   el(panel,'small','同名保存会更新共用规范，绑定当前工程。品牌色、字体和规范参与 Agent 决策，标志路径仅本机使用。')
    const save=el(panel,'button','保存品牌并应用')
    save.onclick=async()=>{
     save.disabled=true
@@ -197,7 +197,7 @@ function directorPanel(top,d,fileBtn){
   const f=file.files[0]
   if(!f){result.textContent='请重新选择参考视频';return}
   if(assets.files.length>6||[f,...assets.files].some(a=>a.size>512*1024*1024)){result.textContent='最多6个替换文件，单文件不超过512 MB，参考片不超过5分钟';return}
-  if(!await studioConfirm('原片本地临时分析，替换素材在本机项目缓存。发送脚本、创意、缩略图和时间数据给 Codex。相同分析优先复用缓存。继续？'))return
+  if(!await studioConfirm('原片本地临时分析，替换素材在本机项目缓存。发送脚本、创意、缩略图和时间数据给 Agent。相同分析优先复用缓存。继续？'))return
   const inputs=[file,depth,goal,keep,analyze,choose,assets,pick,drop,remove];inputs.forEach(e=>e.disabled=true)
   const time=Date.now(),tick=()=>result.textContent='参考分析中 · '+Math.floor((Date.now()-time)/1000)+' 秒'
   tick();const id=setInterval(tick,1000)
@@ -386,7 +386,7 @@ function directorPanel(top,d,fileBtn){
   if(!valid())throw Error('已切换项目，请重新打开导演剪辑')
   const target=await call('Target')
   const lanes='V1 的 '+target.video+' 段'+(mode==='keep'?'，保留所有音轨':' 和 A1 的 '+target.audio+' 段')
-  if(!await studioConfirm(target.label+'。'+detail+(reviewOnly?' 先生成草稿，确认写入后才覆盖 ':' 决策完成将自动覆盖 ')+lanes+(target.video||(mode!=='keep'&&target.audio)?'，原片段效果可能丢失。':'。')+(reviewOnly?'保留附加轨。':'按需铺排附加轨。')+'请保持本页打开。遇到需要决定的问题会弹窗。将通过本机 Codex 调用模型，按'+levels[strength()]+'消耗账号额度。发送脚本、文件名、创作要求、转写和抽帧缩略图。完整媒体留在本机。继续？'))throw Error('已取消')
+  if(!await studioConfirm(target.label+'。'+detail+(reviewOnly?' 先生成草稿，确认写入后才覆盖 ':' 决策完成将自动覆盖 ')+lanes+(target.video||(mode!=='keep'&&target.audio)?'，原片段效果可能丢失。':'。')+(reviewOnly?'保留附加轨。':'按需铺排附加轨。')+'请保持本页打开。遇到需要决定的问题会弹窗。将通过本机 Agent 调用模型，按'+levels[strength()]+'消耗账号额度。发送脚本、文件名、创作要求、转写和抽帧缩略图。完整媒体留在本机。继续？'))throw Error('已取消')
   if(!valid())throw Error('当前序列已变动')
   return target.sig
  }
@@ -423,7 +423,7 @@ function directorPanel(top,d,fileBtn){
    const correction=el(el(body,'label','修改要求'),'textarea',null)
    correction.rows=3;correction.maxLength=1600;correction.style.width='100%'
    correction.placeholder='例如：开头保留现场声，中段增加 10 秒纯音乐快剪'
-   el(body,'small',p.label+' · 当前序列将覆盖 V1 的 '+p.video+' 段'+(preserve.checked?'，保留原音轨。':'，有主声音时覆盖 A1 的 '+p.audio+' 段。')+'原片段效果可能丢失。上层轨道只用空位。确认后按 '+levels[strength()]+' 调用 Codex 处理文件名、转写、缩略图和声学特征，完整媒体留在本机。请保持本页打开。')
+   el(body,'small',p.label+' · 当前序列将覆盖 V1 的 '+p.video+' 段'+(preserve.checked?'，保留原音轨。':'，有主声音时覆盖 A1 的 '+p.audio+' 段。')+'原片段效果可能丢失。上层轨道只用空位。确认后按 '+levels[strength()]+' 调用 Agent 处理文件名、转写、缩略图和声学特征，完整媒体留在本机。请保持本页打开。')
    const revise=el($('bar'),'button','重新调整方案')
    const go=el($('bar'),'button','确认开始剪辑');go.className='primary'
    function sync(){revise.disabled=!correction.value.trim();go.disabled=!!correction.value.trim()||!path.value.trim()}
@@ -464,12 +464,12 @@ function directorPanel(top,d,fileBtn){
  const handoff=el(wrap,'div',null);handoff.className='manualHandoff'
  const manual=control(handoff,'button','确认进入人工精修',async()=>{
   if(busy||s.directorMode!=='review')return
-  if(!await studioConfirm(s.project+' 所在的整个工程将永久关闭 Codex 导演。新建序列、重连或重启均不会解锁。人工手动修改无法同步回 Codex 导演台。仅新建工程能再次使用导演。确认进入人工精修？'))return
+  if(!await studioConfirm(s.project+' 所在的整个工程将永久关闭 Agent 导演。新建序列、重连或重启均不会解锁。人工手动修改无法同步回 Agent 导演台。仅新建工程能再次使用导演。确认进入人工精修？'))return
   if(!valid())throw Error('当前序列已变动')
   const r=await call('Manual',{scope:origin,confirm:true})
   phase=5;await load();say(r.message);document.querySelector('section').scrollTop=0
  })
- el(handoff,'small','点击后可人工手动剪辑，人工手动修改无法同步回codex导演台。')
+ el(handoff,'small','点击后可人工手动剪辑，人工手动修改无法同步回 Agent 导演台。')
  el(handoff,'small','本工程全部序列将永久退出导演模式，仅新建工程可重新使用。')
  state()
  recent.onchange=()=>{if(recent.value)run(()=>show(recent.value).catch(error))}

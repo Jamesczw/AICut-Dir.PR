@@ -126,7 +126,7 @@ def handle(w,x):
  digest,expires=pending.pop(x.get('token',''),('',0))
  check(digest==stampPlan and time.monotonic()<expires,'序列或待清理内容已变化，请重新确认')
  if learn:
-  if mode=='deep-v2':check(x.get('shareEvidence') is True,'请确认将改动样帧与台词交给 Codex 分析')
+  if mode=='deep-v2':check(x.get('shareEvidence') is True,'请确认将改动样帧与台词交给 Agent 分析')
   report=cut_learning.learn(w,s,base,final,mode,note)
   seq2,_,current=plan(w)
   check(seq2==seq and current==files and fingerprint==cut_learning.pack(w,studio.read(w))[0],'学习期间工程或序列已变化，请重新确认，未清理')

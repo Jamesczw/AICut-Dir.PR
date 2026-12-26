@@ -176,7 +176,7 @@ def _library(w,x):
   message=direct.put(w,h,[(lane,a,item['b'],item['file'])],data)+' · '+lane
   item['lane']=lane
  else:
-  report(w,f'Codex 匹配完成 · 准备铺排 {len(todo)} 段')
+  report(w,f'Agent 匹配完成 · 准备铺排 {len(todo)} 段')
   n,message=(addon.run_batch(w,h,data,'音频库',todo,notify=lambda i,name:report(w,'写入并回读 · '+name,i,len(todo))) if todo else (0,''))
   report(w,f'整理候选 · 已写入 {n} 段')
   message=f'检索到 {len(ids)} 条 · '+(message if todo else '匹配未完成' if any(v.startswith('匹配未完成') for v in issues) else '没有新的合适落点，可手动采用')
@@ -244,7 +244,7 @@ def score_wav(f,kind,sec,plan):
  unit=60/float(np.clip(plan['bpm'],40,200)) if music else 1.
  cycle=round(unit*float(np.clip(plan['beats'],1,32))*rate) if music else round(sec*rate)
  n=round(sec*rate);buf=np.zeros(min(n,cycle),dtype=np.float32)
- check(1<=len(plan['events'])<=96,'Codex 返回的声音事件数量异常，请重试')
+ check(1<=len(plan['events'])<=96,'Agent 返回的声音事件数量异常，请重试')
  for event in plan['events']:
   check(len(event)==6 and np.isfinite(event).all(),'声音事件格式错误，请重试')
   at,dur,typ,a,b,gain=event
@@ -299,10 +299,10 @@ def apply(w,x,commit=True):
  if op=='generate':
   k=x['kind'];check(k in ('music','fx'),'类别错误')
   sec=float(x['duration']);check(.5<=sec<=(180 if k=='music' else 30),'时长超出范围')
-  check(x.get('provider','local')=='local','仅使用 ChatGPT 设计和本机合成，请重连扩展。')
+  check(x.get('provider','local')=='local','仅使用 Agent 设计和本机合成，请重连扩展。')
   f=d/(uuid.uuid4().hex+'.wav')
   plan=astra.music(x,c)
-  score_wav(f,k,sec,plan);name='Codex · '+plan['title'][:40]
+  score_wav(f,k,sec,plan);name='Agent · '+plan['title'][:40]
   check(get(w)[1]['rev']==x['rev'],'生成期间音频列表发生变化，请刷新后重试')
   s['items'].append(dict(analyze(w,f,name,k),score=plan,local=True))
  elif op=='auto':

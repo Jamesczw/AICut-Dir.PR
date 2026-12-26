@@ -22,13 +22,13 @@ const productionPages=[1,2,3,5,6,10,11],studioCue=new Map()
 function statusStudio(t){if($('studioMsg'))text('studioMsg',t)}
 let astraAllowed=false
 async function authorizeAstra(level='low'){
- if(level!=='low'&&!await studioConfirm('本次使用 GPT-6.3 Astra · '+levels[level]+'，可能消耗更多额度和时间。继续？'))throw Error('已取消')
- if(!astraAllowed)astraAllowed=await studioConfirm('本次面板会话中，AI 操作将通过本机 Codex 的 ChatGPT 登录调用 GPT-6.3 Astra（默认轻度，其他强度另行确认），消耗模型额度。按操作发送分镜文本、字幕转写、生成要求、候选与剪辑缩略图、音频文件名、声学特征及时间信息。完整视频和音频留在本机。是否允许？')
- if(!astraAllowed)throw Error('未启用 Astra，已取消本次操作')
+ if(level!=='low'&&!await studioConfirm('本次使用 Agent · '+levels[level]+'，可能消耗更多额度和时间。继续？'))throw Error('已取消')
+ if(!astraAllowed)astraAllowed=await studioConfirm('本次面板会话中，AI 操作将通过当前 Agent 调用已连接的模型（默认轻度，其他强度另行确认），消耗模型额度。按操作发送分镜文本、字幕转写、生成要求、候选与剪辑缩略图、音频文件名、声学特征及时间信息。完整视频和音频留在本机。是否允许？')
+ if(!astraAllowed)throw Error('未启用 Agent，已取消本次操作')
 }
 async function studioCall(op,extra={},file=null){
  if(['script','voice','search','supplement','cut','pack','generate'].includes(op)){
-  const level=['search','supplement','cut','generate'].includes(op)?strength():'low';await authorizeAstra(level);statusStudio('GPT-6.3 Astra · '+levels[level]+' · 正在处理，请勿切换序列…')
+  const level=['search','supplement','cut','generate'].includes(op)?strength():'low';await authorizeAstra(level);statusStudio('Agent · '+levels[level]+' · 正在处理，请勿切换序列…')
  }
  let body={op,version:s.version,rev:studioData?.rev,index:studioIndex,...extra}
  let out=file?await api('/studio-upload',file,{'X-Action':op,'X-Target':extra.target||'','X-Index':body.index,'X-Name':encodeURIComponent(file.name),'X-Rev':body.rev,'X-Version':encodeURIComponent(s.version)}):await api('/studio',body)
@@ -109,29 +109,13 @@ function estimateLabel(d){
  return '脚本合计 '+cutTimecode(d.scriptFrames)+' · 建议全片 '+cutTimecode(d.suggestedFrames)+'（按台词、旁白约 4.5 字/秒及停顿估算，无对白镜头沿用分镜时长）'
 }
 const turnSelections=new Map()
+/* EDITABLE_PROJECTS */
 function drawStudio(){
  let box=clear('studio'),d=studioData,n=s.phase,c=d.shots[studioIndex],top=el(box,'div',null),bar=el(top,'div',null)
  if(n===6||n===10){
   const launch=el(bar,'button','打开 Remotion Studio ↗'),info=el(bar,'small','')
   launch.className='primary'
-  const receive=el(bar,'button','读取 Studio 并预览'),area=el(top,'div',null)
-  receive.onclick=()=>run(async()=>{
-   const origin=scope,version=s.version
-   receive.disabled=true;info.textContent='正在读取最新回传，按当前序列画幅渲染…'
-   try{
-    const r=await api('/motion',{op:'studioPreview',version})
-    if(origin!==scope)return
-    area.textContent='';info.textContent=r.output
-    const preview=el(area,'video',null);preview.controls=true;preview.src=r.url;preview.style.cssText='width:100%;max-height:260px'
-    const apply=el(area,'button','采用到播放头上方空轨')
-    apply.onclick=()=>run(async()=>{
-     if(origin!==scope)throw Error('当前序列已改变')
-     apply.disabled=true
-     try{info.textContent=(await api('/motion',{op:'apply',version,key:r.key})).message}
-     catch(e){info.textContent=e.message+' · 请核对序列后再操作'}
-    })
-   }catch(e){info.textContent=e.message}finally{receive.disabled=false}
-  })
+  window.openEditable=editablePanel(top,bar)
   launch.onclick=async()=>{
    launch.disabled=true;info.textContent='正在启动本机 Studio…'
    try{const r=await api('/open-remotion',{op:'open'});info.textContent=r.message}
@@ -398,7 +382,7 @@ function drawStudio(){
   },true)
   dir.oninput=()=>go.disabled=!dir.value.trim()||!d.directorDraft;dir.oninput()
   btn(bar,'刷新序列',()=>action('get'))
-  el(top,'small','扫描本机视频和图片。Codex 接收新素材抽帧、文件名与镜头说明，手动改动的镜头可能另取一帧。匹配后只铺到画面上方可用的空轨，保留原音轨。')
+  el(top,'small','扫描本机视频和图片。Agent 接收新素材抽帧、文件名与镜头说明，手动改动的镜头可能另取一帧。匹配后只铺到画面上方可用的空轨，保留原音轨。')
   if(!d.directorDraft)el(top,'p','请先完成导演初剪并写入当前序列。')
   for(const record of d.partialResults||[]){
    const card=article(top);el(card,'b',record.group+' · 未完成 '+record.errors.length+' 段')
@@ -438,7 +422,7 @@ function drawStudio(){
  }
  if(n===5){
   const input=durationField()
-  if(s.directorMode!=='manual')control(top,'button','返回 Codex 导演剪辑',()=>switchStage(11))
+  if(s.directorMode!=='manual')control(top,'button','返回 Agent 导演剪辑',()=>switchStage(11))
   cutOptions()
   editTools(box,input)
   btn(bar,'按时长调整',placeCut);variantForm(top,d)
@@ -477,7 +461,7 @@ function drawStudio(){
    const note=el(adjust,'textarea',null);note.placeholder='如动作开始太晚、画面重复。留空自动分析，静帧不能核实口型。';note.maxLength=600
    const why=el(adjust,'small','只分析本镜及相邻画面，填入建议后仍需点击应用。')
    btn(adjust,'分析并填入剪点',async()=>{
-    if(!await studioConfirm('将当前镜头、相邻边界和候选缩略图及台词发给 Codex 分析，不写轨。继续？'))return
+    if(!await studioConfirm('将当前镜头、相邻边界和候选缩略图及台词发给 Agent 分析，不写轨。继续？'))return
     const result=await api('/studio',{op:'adviseShot',index:j,version:s.version,rev:d.rev,shot:q.id,snapshot:d.v1Token,note:note.value})
     if(result.a!==live.a||result.b!==live.b||!candidates.has(result.key))throw Error('当前剪点或候选变化，请刷新')
     menu.value=result.key;menu.onchange();aiSignature=result.signature
@@ -537,7 +521,7 @@ function drawStudio(){
   field(a,'move','运镜','推近、拉远、平移')
   field(a,'transition','转场','硬切、淡入、闪白')
   field(a,'effect','效果','旋转、暖色、黑白、科技冷色')
-  el(a,'small','优先使用 Pr 原生运动和不透明度关键帧。其他风格由Astra 选配并在本地渲染替换。')
+  el(a,'small','优先使用 Pr 原生运动和不透明度关键帧。其他风格由Agent 选配并在本地渲染替换。')
   btn(a,'AI 生成',async()=>{if(await studioConfirm('应用到当前序列的对应 V1 镜头，渲染模式会覆盖该片段。继续？'))await action('pack')},true)
   transitionTools(box)
   animationPanel(box,c)

@@ -38,17 +38,17 @@ def discover(bad=None):
     if valid(p) and (not bad or p!=Path(bad)):
      cached=p;source=label;stamp=time.monotonic();return str(p)
    if not turn:time.sleep(.4)
-  raise FileNotFoundError('未找到可用的 Codex CLI')
+  raise FileNotFoundError('未找到可用的 Agent CLI')
 def choose():
  lines=shell("""Add-Type -AssemblyName System.Windows.Forms
  $f=New-Object Windows.Forms.OpenFileDialog
- $f.Filter='Codex CLI|codex.exe'
- $f.Title='选择受信任的 Codex CLI（将运行所选文件）'
+ $f.Filter='Agent CLI|codex.exe'
+ $f.Title='选择受信任的 Agent CLI（将运行所选文件）'
  if($f.ShowDialog() -eq 'OK' -and [IO.Path]::GetFileName($f.FileName) -eq 'codex.exe'){
  if([Windows.Forms.MessageBox]::Show(('仅在确认来自可信安装时继续。运行 '+$f.FileName+' ?'),'AI Cut Director','YesNo') -eq 'Yes'){$f.FileName}}""",120)
  if not lines:return False
  p=Path(lines[-1])
- if not valid(p):raise ValueError('请指定本地 codex.exe')
+ if not valid(p):raise ValueError('请指定受支持的本地 Agent 程序')
  import astra
  with tempfile.TemporaryDirectory() as tmp:
   if astra.method(str(p),astra.chat_env(),tmp) not in ('ready','signed_out'):raise ValueError('无法验证该 CLI，请检查安装和登录方式')

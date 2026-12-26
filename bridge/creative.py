@@ -245,7 +245,7 @@ def apply_speech(w,h,data,plan,chosen):
 
 def create_image(w,s,x):
  from PIL import Image,ImageOps
- check(x.get('confirm') is True and x.get('account')=='chatgpt' and not any(k in x for k in ('once','key','model','quality')),'请重连扩展并确认使用本机 ChatGPT 账号生成。')
+ check(x.get('confirm') is True and x.get('account')=='chatgpt' and not any(k in x for k in ('once','key','model','quality')),'请重连扩展并确认使用本机 Agent 账号生成。')
  idx=int(x['index']);check(0<=idx<len(s['shots']),'请重新选择镜头')
  c=s['shots'][idx]
  prompt=x['prompt'].strip()
@@ -253,17 +253,19 @@ def create_image(w,s,x):
  W,H=dims();check(0<W*H<=4096*4096,'图片适配支持至 4K')
  src=astra.generate_image(prompt,W,H)
  contexts.verify(w);w.active(x['version'])
- check(studio.read(w)['rev']==s['rev'],'生成期间分镜已变动，图片仅保存在本机 Codex 中。')
+ check(studio.read(w)['rev']==s['rev'],'生成期间分镜已变动，图片仅保存在本机 Agent 中。')
  f=studio.folder(w)/(studio.uid()+'.png')
  with Image.open(src,formats=['PNG','JPEG','WEBP']) as img:
   check(img.width*img.height<=4096*4096*2,'返回图片分辨率异常')
   img.load()
   ImageOps.fit(img.convert('RGBA' if 'A' in img.getbands() else 'RGB'),(W,H),method=Image.Resampling.LANCZOS).save(f)
  studio.generated(w,f)
- k=studio.add(w,s,f);s['library'][k].update(label='GPT Image · '+c['id'],created=True,model='GPT Image · ChatGPT')
+ import agent_host
+ name='Agent 生图' if agent_host.external() else 'GPT Image'
+ k=studio.add(w,s,f);s['library'][k].update(label=name+' · '+c['id'],created=True,model=name if agent_host.external() else 'GPT Image · ChatGPT')
  c['options'].insert(0,k)
  studio.save(w,s)
- return studio.view(w,s,'GPT Image 已生成一张候选，请核对后采用。未改变时间轴。')
+ return studio.view(w,s,'Agent 已生成一张候选，请核对后采用。未改变时间轴。')
 def execute(w,x):
  op=x.get('op');w.active(x['version']);contexts.verify(w)
  if str(op).startswith('director'):
@@ -368,4 +370,3 @@ def execute(w,x):
  while len(plans)>=20:plans.pop(next(iter(plans)))
  plans[token]=p
  return dict(out,token=token,action=p['action'])
-

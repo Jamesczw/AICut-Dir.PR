@@ -1,3 +1,4 @@
+import agent_host as host_agent
 """Windows deployment for this user. Install only the reviewed source allowlist."""
 import json,os,sys,shutil,subprocess as sp,uuid,zipfile,tempfile,datetime
 from pathlib import Path
@@ -5,10 +6,10 @@ from sign_in import gate
 
 ROOT=Path(__file__).resolve().parents[1]
 FILES=['AGENTS.md','SKILL.md','install.cmd','install-skill-only.cmd','安装说明.md','agents/openai.yaml']
-FILES+=['references/'+name for name in 'edit-recipes.md learning.md creative.md premiere.md relay.md production.md run.md stylekit.md 方卡收束.json 方卡数据.json 方卡章节.json'.split()]
+FILES+=['references/'+name for name in 'agents.md edit-recipes.md learning.md creative.md premiere.md relay.md production.md run.md stylekit.md 方卡收束.json 方卡数据.json 方卡章节.json'.split()]
 FILES+=['scripts/'+name for name in 'director.py media.py seek.py stylekit.py'.split()]
 FILES+=['bridge/'+name for name in '''
- account.js adaptive.py analysis_worker.py animation.js astra.py budget.py audio.html audio.js bind.py captions.py cast.py check.py project_chat.py
+ agent_host.py account.js adaptive.py analysis_worker.py animation.js astra.py budget.py audio.html audio.js bind.py captions.py cast.py check.py project_chat.py editable.py editable.jsx editable-render.cjs editable.js
  clockrate.py clone_worker.py contexts.py creative.js creative.py desk.html direct.py addon.py cut_learning.py cut_memory.py cut_evidence.py fastcut.py layers.py director_flow.py dialogue_sync.py director_gate.py director_ui.js edit_recipe.py finish.py ime.ps1
  init_review.py make_review.py mcp.py motion.cjs remotion-card.cjs studio_launch.py studio-local.cjs studio-entry.jsx continuity.py motion.py motion_art.js reference_cut.py variants.py visual_memory.py shot_index.json particles.js relay.js relay.py return_asset.py review.py runtime.cmd scene3d.js
  setup_director.py environment.py deploy_check.py shot_media.js shot_design.py shot_media.py sign_in.py sound.py sound_design.py speak.ps1 start_review.py
@@ -45,9 +46,9 @@ def package(dest):
 
 def install(host):
  if sys.version_info<(3,11):raise RuntimeError('需要 Python 3.11 或更新版本。')
- gate.require_install_login()
+ if host or not host_agent.external():gate.require_install_login()
  from deploy_check import manifest
- skill=Path(os.environ.get('CODEX_HOME') or Path.home()/'.codex')/'skills'/'ai-cut-director'
+ skill=host_agent.skill()
  cep=Path(os.environ['APPDATA'])/'Adobe'/'CEP'/'extensions'/'local.aicut.director'
  local=Path(os.environ['LOCALAPPDATA'])/'AIcutDirector'
  backup=local/'backups'/(datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6])
@@ -73,6 +74,9 @@ def install(host):
   content=src.read_bytes()
   if dest==cep/'CSXS/manifest.xml':content=manifest(content,host)
   write(dest,bak,content)
+ if host:
+  write(local/'agent.json',backup/'agent.json',json.dumps(host_agent.config,ensure_ascii=False).encode())
+  write(local/'runtime.txt',backup/'runtime.txt',(sys.executable+'\r\n'+str(skill/'bridge/start_review.py')).encode('utf-16'))
  print('Skill 已安装到',skill)
  if host:
   write(Path(os.environ['APPDATA'])/'AIcutDirector/premiere.txt',backup/'premiere.txt',host['path'].encode('utf8'))
@@ -101,11 +105,15 @@ if __name__=='__main__':
    mode=parser.add_mutually_exclusive_group()
    mode.add_argument('--skill-only',action='store_true')
    mode.add_argument('--premiere')
+   parser.add_argument('--agent')
+   parser.add_argument('--agent-adapter')
+   parser.add_argument('--agent-home')
    args=parser.parse_args()
+   host_agent.configure(args.agent,args.agent_adapter,args.agent_home)
    if not args.check_install and not args.install:parser.error('请选择 --check-install 或 --install')
    if args.compat and not args.premiere:parser.error('--compat 必须指定 --premiere 路径')
    state=deploy_check.inspect_machine(args.premiere,args.skill_only)
-   if args.system_python and not args.skill_only:state['issues'].append('面板需要 Codex 桌面运行环境。请安装或更新桌面端，或输入 S 仅安装 Skill。')
+   state['agent']=host_agent.config['name']
    if args.check_install:
     if args.json:print(json.dumps(state,ensure_ascii=False))
     else:deploy_check.display(state)

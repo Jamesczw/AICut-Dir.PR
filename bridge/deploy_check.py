@@ -119,5 +119,3 @@ def choose(state,interactive,compat=False,system=False):
    print('该选项不可试装。');continue
   if answer:
    state=inspect_machine(answer)
-   if system:state['issues'].append('面板缺少桌面运行环境，请输入 S 或安装 Codex 桌面端。')
-

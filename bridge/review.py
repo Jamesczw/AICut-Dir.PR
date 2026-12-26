@@ -1,3 +1,4 @@
+import agent_host as host_agent
 import director_gate,budget,project_chat
 from clockrate import fps,samples,dims,rate
 import direct,studio,subprocess
@@ -31,6 +32,8 @@ def page():
 class H(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
  def send(self,data,kind='application/json',code=200):
+  if isinstance(data,dict) and isinstance(data.get('error'),str):
+   data=dict(data,error=data['error'].replace('Codex','Agent').replace('codex.exe','Agent CLI'))
   if not isinstance(data,bytes):data=json.dumps(data,ensure_ascii=False).encode()
   self.send_response(code);self.send_header('Content-Type',kind+'; charset=utf-8');self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');panel=self.path in ('/panel','/timeline');
   if not panel:self.send_header('X-Frame-Options','DENY')
@@ -41,10 +44,10 @@ class H(BaseHTTPRequestHandler):
   return baseflow
  def do_GET(self):
   if self.headers.get('Host')!=host:return self.send_error(403)
-  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='project-chat-15'))
+  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='agent-17'))
   try:
    if self.path in ('/account','/session','/panel','/'):return self.get(baseflow)
-   if not login.status()['ok']:return self.send(dict(error='请先登录 ChatGPT',login=True),code=401)
+   if not login.status()['ok']:return self.send(dict(error='请先连接当前 Agent',login=True),code=401)
    if self.path=='/active':
     info=contexts.info()
     w=contexts.cache.get(info['scope'])
@@ -58,7 +61,7 @@ class H(BaseHTTPRequestHandler):
   if self.path=='/motion-progress' and getattr(flow,'scope',None):
    import motion
    return self.send(dict(step=motion.progress.get(flow.scope,'')))
-  if self.path=='/usage':return self.send(budget.action(budget.bind(flow)))
+  if self.path=='/usage':return self.send(dict(budget.action(budget.bind(flow)),external=host_agent.external()))
   if self.path=='/account':
    if self.headers.get('X-Director')!='panel' or self.headers.get('Sec-Fetch-Site','same-origin')!='same-origin':return self.send(dict(error='请从本机面板进入'),code=403)
    return self.send(login.status(fresh=True))
@@ -75,6 +78,7 @@ class H(BaseHTTPRequestHandler):
    h=h.replace('run(load);setInterval',Path(__file__).with_name('director_ui.js').read_text(encoding='utf-8-sig')+'\nrun(load);setInterval')
    h=h.replace('run(load);setInterval',Path(__file__).with_name('creative.js').read_text(encoding='utf-8-sig')+'\n'+Path(__file__).with_name('shot_media.js').read_text(encoding='utf-8-sig')+'\n'+Path(__file__).with_name('relay.js').read_text(encoding='utf-8-sig')+'\nrun(load);setInterval')
    h=h.replace('run(load);setInterval',"run(observe);setInterval(()=>observe().catch(e=>say(e.message)),1300);setInterval")
+   h=h.replace('/* EDITABLE_PROJECTS */',Path(__file__).with_name('editable.js').read_text('utf8'))
    return self.send(h.replace('@@ORDER@@',json.dumps(order)).encode(),'text/html')
   if self.path=='/timeline':return self.send(page().replace(b'<header>',b'<header><a href="/panel">\xe2\x86\x90 AI CUT</a>'),'text/html')
   if self.path=='/sound':
@@ -130,6 +134,8 @@ class H(BaseHTTPRequestHandler):
     import environment
     if key!=panel_token or self.headers.get('X-Director')!='panel' or not 0<size<100:raise ValueError('请在本机工作台操作')
     action=json.loads(self.rfile.read(size)).get('action')
+    if host_agent.external():
+     return self.send(dict(host_agent.status(True),source='当前 Agent',components=environment.audit(baseflow.tools)))
     if action=='choose':environment.choose()
     elif action!='scan':raise ValueError('无效操作')
     environment.reset();login.invalidate()
@@ -149,7 +155,7 @@ class H(BaseHTTPRequestHandler):
     if key!=panel_token or not 0<size<16000:raise ValueError('请在当前序列的 Premiere 面板内操作')
     studio_request=json.loads(self.rfile.read(size))
    readonly=isinstance(studio_request,dict) and (self.path,studio_request.get('op')) in (('/studio','get'),('/relay','sync'),('/creative','directorGet'),('/creative','directorHistory'))
-   if not login.status(fresh=not readonly)['ok']:return self.send(dict(error='请先登录 ChatGPT',login=True),code=401)
+   if not login.status(fresh=not readonly)['ok']:return self.send(dict(error='请先连接当前 Agent',login=True),code=401)
    flow=self.workspace()
    meta=flow.meta;notes=flow.log
    meter=budget.bind(flow)
@@ -158,6 +164,14 @@ class H(BaseHTTPRequestHandler):
     if key!=panel_token or flow is baseflow or not 0<size<256 or not task or task['scope']!=flow.scope or json.loads(self.rfile.read(size)).get('job')!=task['job']:raise ValueError('拆镜任务已结束或序列已切换')
     task['stop'].set()
     return self.send(dict(message='正在中止拆镜，保留已完成批次'))
+   if self.path=='/editable':
+    if key!=panel_token or flow is baseflow or not 0<size<6000:raise ValueError('请从当前序列打开代码视频')
+    import editable
+    req=json.loads(self.rfile.read(size))
+    director_gate.allow(flow,'/open-remotion','open')
+    if req.get('op') in ('apply','update'):
+     with lock,studio.lock:return self.send(editable.execute(flow,req))
+    return self.send(editable.execute(flow,req))
    if self.path=='/project-chat':
     if key!=panel_token or flow is baseflow or not 0<size<120 or json.loads(self.rfile.read(size))!={'op':'open'}:
      raise ValueError('请从当前工程序列打开工程对话')
@@ -168,7 +182,7 @@ class H(BaseHTTPRequestHandler):
     with lock:return self.send(visual_memory.manage(flow,json.loads(self.rfile.read(size))))
    if self.path=='/usage':
     if key!=panel_token or flow is baseflow or not 0<size<1000:raise ValueError('请在工程面板内操作')
-    return self.send(budget.action(meter,json.loads(self.rfile.read(size))))
+    return self.send(dict(budget.action(meter,json.loads(self.rfile.read(size))),external=host_agent.external()))
    if self.path=='/relay' and studio_request.get('op') in ('open','reserve','audioOpen','audioScan'):budget.check_open()
    if self.path!='/decision':
     op=studio_request.get('op') if isinstance(studio_request,dict) else self.headers.get('X-Action')
@@ -285,4 +299,3 @@ if __name__=='__main__':
   raise
  if '--open' in sys.argv:webbrowser.open(origin)
  server.serve_forever()
-

@@ -1,4 +1,4 @@
-"""Codex directs a bounded editing session. Media access and Premiere commits stay local."""
+"""Agent directs a bounded editing session. Media access and Premiere commits stay local."""
 import json, math, re, sys, subprocess as sp, hashlib, threading, time, copy, wave, os, traceback
 from pathlib import Path
 from types import SimpleNamespace
@@ -109,7 +109,7 @@ def scan(w,d,raw,notify):
 def catalog(media):
  return {k:[Path(v['path']).name,v['role'],v['secs'],v['sound'],v.get('times',[]),v.get('sceneCuts',[]),v.get('motion',[])] for k,v in media.items()}
 def ask(d,name,task,payload,fields,pics,notify):
- notify('Codex · '+name)
+ notify('Agent · '+name)
  if name in ('01全局导演','02分段选声','03分镜决策0') and ('intent' in payload or name=='02分段选声'):
   from adaptive import limit_request
   payload=limit_request(payload)
@@ -251,7 +251,7 @@ def guide_audio(w,d,ctx,media,notify):
   n=round(m['secs']*fps());clips.append(dict(src=k,begin=0,end=m['secs'],a=total,b=total+n,cue='片尾原声'));total+=n
  check(total<=fps()*3600,'临时配音超过一小时')
  save(d,'media',media);save(d,'speech',speech)
- result=dict(clips=clips,total=total,notes='临时配音 · Codex 编排，Windows 中文合成，请复听并在旁白制作中替换。')
+ result=dict(clips=clips,total=total,notes='临时配音 · Agent 编排，Windows 中文合成，请复听并在旁白制作中替换。')
  save(d,'audio',result)
  return result
 
@@ -427,7 +427,7 @@ def write_status(d,state,message):
  old=heartbeat(d);now=time.time()
  elapsed=old.get('elapsed',0)
  if old['state'] in ('running','writing'):elapsed+=max(0,now-old.get('tick',now))
- retries=old.get('retries',0)+int(message.startswith('Codex · 局部修正') or message=='Codex · 02编排声音1')
+ retries=old.get('retries',0)+int(message.startswith('Agent · 局部修正') or message=='Agent · 02编排声音1')
  save(d,'status',dict(state=state,message=message,tick=now,elapsed=elapsed,retries=retries))
 def background(w,s,d,cfg,stop,previous=None):
  __import__('budget').cancel_event.set(stop)
@@ -578,7 +578,7 @@ def prepare_write(w,s,d,cfg,plan):
   if unit.get('pose'):shot.update(pose=unit['pose'],poseSource=shot.get('desc'))
   shot.update(production=unit.get('production'),scene=unit.get('scene',''),segment=unit.get('segment',''))
   shot.update(id=f'S{i+1:02d}',sourceShot=sid,parentId=original.get(sid,{}).get('parentId',sid),part=original.get(sid,{}).get('part',1),parts=original.get(sid,{}).get('parts',1),scriptFrame=a,start=a,end=b,dur=(b-a)/fps(),pick=key,options=choices,pinned=False,offset=c['off']/fps(),centers=centers,
-   sourceNote=f"{sid} · {src.name} · 源 {c['off']/fps():.2f}–{(c['off']+b-a)/fps():.2f} 秒",why=c['why']+(' · '+c['syncNote'] if c.get('syncNote') else ''),matchSource='Codex')
+   sourceNote=f"{sid} · {src.name} · 源 {c['off']/fps():.2f}–{(c['off']+b-a)/fps():.2f} 秒",why=c['why']+(' · '+c['syncNote'] if c.get('syncNote') else ''),matchSource='Agent')
   if sid in silent or sid in slots and not (shot.get('line') or shot.get('voice')):shot.update(line='',voice='',dialogSource='',turns=[])
   if sid in slots and (shot.get('line') or shot.get('voice')):shot.update(dialogueRange=slots[sid])
   items.append(shot)

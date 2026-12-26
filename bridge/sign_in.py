@@ -1,3 +1,4 @@
+import agent_host as host_agent
 """Browser sign-in broker. Codex owns OAuth, the loopback callback and all credentials."""
 import os,subprocess as sp,tempfile,threading,time,msvcrt
 from pathlib import Path
@@ -29,6 +30,7 @@ class Gate:
   self.lock=threading.RLock();self.cached=None;self.checked=0
   self.proc=None;self.attempted=False;self.external=False;self.started=0
  def invalidate(self):
+  if host_agent.external():host_agent.status(True)
   with self.lock:self.cached=None
  def status(self,fresh=False):
   with self.lock:
@@ -40,7 +42,7 @@ class Gate:
     return self.cached
    if self.cached['state']!='signed_out':return self.cached
    if self.proc and self.proc.poll() is None:
-    return response('pending','请在系统浏览器中完成 ChatGPT 登录。完成后此页面会自动解锁。')
+    return response('pending','请在系统浏览器中完成 Agent 登录。完成后此页面会自动解锁。')
    if self.external:
     token=claim()
     if token is None:return response('pending','另一窗口已发起登录，完成后将自动继续。')
@@ -58,6 +60,7 @@ class Gate:
    with self.lock:
     if self.proc is proc:self.proc=None;self.cached=None
  def start(self,retry=False):
+  if host_agent.external():return host_agent.status(True)
   with self.lock:
    st=self.status(fresh=True)
    if st['ok'] or st['state'] in ('missing','error'):return st
@@ -78,13 +81,17 @@ class Gate:
    self.external=False
    try:self.proc=launch()
    except (ValueError,OSError,RuntimeError):
-    token.close();return response('retry','未能打开登录页，请检查默认浏览器或在本机 Codex 中登录。')
+    token.close();return response('retry','未能打开登录页，请检查默认浏览器或在本机 Agent 中登录。')
    if self.proc is None:
     token.close();return self.status(fresh=True)
    self.started=time.monotonic()
    threading.Thread(target=self._watch,args=(self.proc,token),daemon=True).start()
    return self.status()
  def require_install_login(self):
+  if host_agent.external():
+   s=host_agent.status(True)
+   if not s['ok']:raise RuntimeError(s['message'])
+   print('Agent 接入通过',host_agent.config['name'],s['capabilities']);return
   state=self.start(retry=True)
   if state['state']=='pending':
    print('请在默认浏览器中使用 ChatGPT 登录。完成后将自动继续安装。',flush=True)

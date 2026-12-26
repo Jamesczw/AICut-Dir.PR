@@ -146,13 +146,14 @@ function motionForm(box,title,shot){
     }
     await studioFlush()
     const x=payload()
+    if(x.remotion){await window.openEditable('new',{text:x.copy,sub:x.sub,seconds:x.frames/fps()});info.textContent='已打开代码视频源工程，请在上方确认渲染。';return}
     if(title&&!x.copy)throw Error('请填写花字文案')
     if(['gather','disperse'].includes(x.kind)&&Array.from(x.copy).length>20)throw Error('粒子文字最多 20 字')
     if(['gather','disperse','card','counter'].includes(x.kind)&&!x.copy&&!x.style)throw Error('请填写要呈现的画面文字或数据')
     if(!(x.frames>=5&&x.frames<=Math.floor(fps()*(title?5:15))))throw Error('时长至少 5 帧，花字上限 5 秒，动画上限 15 秒')
     if(files.some(o=>o.input.files[0]?.size>512*1024*1024))throw Error('请将参考素材控制在 512 MB 以内')
     const local=x.remotion||['flow','tree'].includes(x.kind)&&x.copy&&!x.opaque&&!x.style&&files.every(o=>!o.input.files.length)
-    if(!local&&!await studioConfirm('通过本机 ChatGPT 账号发送创意、分镜和可用的画面及参考缩略图，由 Codex 设计动画。'+(x.opaque?'如需写实背景，将调用 GPT Image 生成 1 张背景图，消耗图片额度。':'')+'完整素材留在本机。继续生成预览？'))return
+    if(!local&&!await studioConfirm('通过本机 Agent 账号发送创意、分镜和可用的画面及参考缩略图，由 Agent 设计动画。'+(x.opaque?'如需写实背景，将调用 Agent 生图 生成 1 张背景图，消耗图片额度。':'')+'完整素材留在本机。继续生成预览？'))return
     for(const [i,o] of files.entries()){
      let f=o.input.files[0]
      if(f&&!o.key){info.textContent='本地读取'+f.name+'…';o.key=(await api('/motion-ref',f,{'X-Name':encodeURIComponent(f.name),'X-Motion-Role':i?'asset':'reference'})).key}

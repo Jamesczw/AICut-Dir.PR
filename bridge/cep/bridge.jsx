@@ -193,7 +193,13 @@ function aiCutTick(){
  if(dialogue){task.shift();if(task.length!=1||task[0].indexOf('A1\t')!==0)throw Error('单句任务无效');}
  var nativeEdit=task[0]=='NATIVE1';
  var patch=task[0]=='PATCH1'||task[0].indexOf('PATCH1\t')===0,ptr=patch?task[0].split('\t')[1]:null;
- function checkPtr(){if(ptr!=null&&Math.round(q.getPlayerPosition().seconds*fps)!=Number(ptr))throw Error('播放头位置已改变，请重新采用');}
+ var codeNode=ptr==='CODE1'?task[0].split('\t')[2]:null,codeHit=false;
+ function checkPtr(){
+ if(codeNode){
+ var selected=q.getSelection();
+ if(selected.length!==1||String(selected[0].nodeId)!==codeNode)throw Error('请重新单选需要更新的代码视频');
+ }else if(ptr!=null&&Math.round(q.getPlayerPosition().seconds*fps)!=Number(ptr))throw Error('播放头位置已改变，请重新采用');
+ }
  if(patch)checkPtr();
  var sourceMode=nativeEdit||patch||task[0]=='SOURCE';if(sourceMode)task.shift();
  var fullLane=task[0].indexOf('FULL\t')===0?task.shift().split('\t')[1]:'';
@@ -249,7 +255,17 @@ function aiCutTick(){
  if(da<Number(row[2])&&db>Number(row[1])&&(da!=Number(row[1])||db!=Number(row[2])))throw Error('请先切分目标台词，已保留候选');
  }
  }
- if(track&&lane!='V1'&&lane.charAt(0)=='V')for(j=0;j<track.clips.numItems;j++){
+ if(codeNode){
+ if(task.length!=1||!/^V\d+$/.test(lane))throw Error('仅允许更新单段视频');
+ for(j=0;j<track.clips.numItems;j++){
+ c=track.clips[j];var startCode=Math.round(c.start.seconds*fps),endCode=Math.round(c.end.seconds*fps);
+ if(startCode>=Number(row[2])||endCode<=Number(row[1]))continue;
+ if(codeHit||String(c.nodeId)!==codeNode||startCode!=Number(row[1])||endCode!=Number(row[2])||c.inPoint.seconds!=0||(c.getSpeed&&c.getSpeed()!=1)||(c.isSpeedReversed&&c.isSpeedReversed()))throw Error('选中片段剪点或速度已变化');
+ codeHit=true;
+ }
+ if(!codeHit)throw Error('找不到原片段');
+ }
+ if(!codeNode&&track&&lane!='V1'&&lane.charAt(0)=='V')for(j=0;j<track.clips.numItems;j++){
  c=track.clips[j];if(Math.round(c.start.seconds*fps)<Number(row[2])&&Math.round(c.end.seconds*fps)>Number(row[1]))throw Error('花字目标位置已占用');
  }
  if(patch){
@@ -384,7 +400,7 @@ function aiCutTick(){
  for(var bl=0;bl<seq.videoTracks.numTracks;bl++)if(seq.videoTracks[bl].isLocked())blocked.push(bl+1);
  var ablocked=[];
  for(var ai2=0;ai2<seq.audioTracks.numTracks;ai2++)if(seq.audioTracks[ai2].isLocked())ablocked.push(ai2+1);
- msg+='\tNATIVE1\tDOC:'+doc+'\tCUT2\tSPARSE1\tGROW1\tPATCH1:'+blocked.join(',')+'\tDIALOG1\tALOCK:'+ablocked.join(',')+'\tVARIANT1';
+ msg+='\tNATIVE1\tDOC:'+doc+'\tCUT2\tSPARSE1\tGROW1\tPATCH1:'+blocked.join(',')+'\tDIALOG1\tALOCK:'+ablocked.join(',')+'\tVARIANT1\tCODE1';
  }
  msg+=snapshot(seq);
  write(id+".txt",msg);return status+" · "+seq.name;
