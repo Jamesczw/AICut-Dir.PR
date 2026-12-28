@@ -44,7 +44,7 @@ class H(BaseHTTPRequestHandler):
   return baseflow
  def do_GET(self):
   if self.headers.get('Host')!=host:return self.send_error(403)
-  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='agent-17'))
+  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='voice-desk-21'))
   try:
    if self.path in ('/account','/session','/panel','/'):return self.get(baseflow)
    if not login.status()['ok']:return self.send(dict(error='请先连接当前 Agent',login=True),code=401)
@@ -159,6 +159,10 @@ class H(BaseHTTPRequestHandler):
    flow=self.workspace()
    meta=flow.meta;notes=flow.log
    meter=budget.bind(flow)
+   if self.path=='/voice-stop':
+    if key!=panel_token or flow is baseflow or not 0<size<128:raise ValueError('无效任务')
+    import voice_pool
+    return self.send(voice_pool.stop(flow,json.loads(self.rfile.read(size)).get('job')))
    if self.path=='/split-stop':
     task=studio.split_task
     if key!=panel_token or flow is baseflow or not 0<size<256 or not task or task['scope']!=flow.scope or json.loads(self.rfile.read(size)).get('job')!=task['job']:raise ValueError('拆镜任务已结束或序列已切换')
@@ -246,7 +250,7 @@ class H(BaseHTTPRequestHandler):
     with studio.lock:return self.send(studio.upload(flow,self,size))
    if self.path=='/studio':
     x=studio_request
-    if x.get('op') in ('voice','voicePlace','retryPartial','supplement','appendAt','trimShot','adviseShot','composeBrief') and (key!=panel_token or flow is baseflow):raise ValueError('请在当前序列的 Premiere 扩展中操作')
+    if (str(x.get('op')).startswith('voice') or x.get('op') in ('voice','voicePlace','retryPartial','supplement','appendAt','trimShot','adviseShot','composeBrief')) and (key!=panel_token or flow is baseflow):raise ValueError('请在当前序列的 Premiere 扩展中操作')
     strength(x)
     if x.get('op') in ['script','voiceFile','batch','reference'] or 'file' in x:raise ValueError('请使用上传按钮')
     with studio.lock:return self.send(studio.action(flow,x))

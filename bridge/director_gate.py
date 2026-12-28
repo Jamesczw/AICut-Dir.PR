@@ -20,7 +20,7 @@ def mode(w):
 
 def external_media(w):
  # A Agent-created cut can already exist in Premiere without a panel-native
- # director checkpoint. This only enables the single-shot return panel.
+ # director checkpoint. Used only for the external media hint.
  if not getattr(w,'target',None) or not any(r[0]=='V1' for r in getattr(w,'clips',[])):return False
  import project_chat
  try:return project_chat.record(project_chat.workspace(w)).get('source') in ('codex','agent')
@@ -32,14 +32,6 @@ def allow(w,path,op=''):
  director=path=='/creative' and str(op).startswith('director')
  if state=='manual':
   check(not director,'该工程已进入人工精修。请新建 Premiere 工程才能重新导演剪辑')
- if state!='first':return
- allowed={'/studio':['get'],'/studio-upload':['script'],'/decision':['check']}
- if path in ('/relay','/studio','/open-remotion','/motion') and external_media(w):
-  allowed['/relay']=['open','reserve','sync','adopt','replace']
-  allowed['/motion']=['studioPreview','apply']
-  allowed['/studio'].append('composeBrief')
-  if path=='/open-remotion':return
- check(director or path in ('/ime','/reference-cut') or op in allowed.get(path,[]),'请先在 Agent 导演完成原片粗剪并写入当前序列')
 
 def synced(w,draft,rev,tracks):
  import edit_recipe

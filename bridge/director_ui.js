@@ -102,7 +102,7 @@ function directorPanel(top,d,fileBtn){
  let pref={}
  try{pref=JSON.parse(sessionStorage.getItem(key)||'{}')}catch(_){}
  const resume=el(wrap,'div',null);resume.className='deskResume'
- el(resume,'small',s.directorMode==='first'?'自主剪辑任务 · 请先完成导演粗剪，写入并回读后开放各制作窗口。':'制作窗口已开放 · 当前审批阶段')
+ el(resume,'small',s.directorMode==='first'?'可直接从左侧进入任意制作板块，也可在这里启动整片剪辑。':'制作窗口已开放 · 当前审批阶段')
  if(s.directorMode==='review')control(resume,'button',stages[s.actual]+'  ›',()=>switchStage(s.actual))
  const drafts=el(wrap,'article',null);drafts.className='deskDraft'
  const head=el(drafts,'div',null);head.className='deskRow'
@@ -132,7 +132,7 @@ function directorPanel(top,d,fileBtn){
  const src=section('01','脚本与素材')
  const upload=fileBtn(src,d.shots.length?'更换脚本':'＋ 上传脚本','script','.xlsx,.csv,.txt,.md,.docx,.pdf')
  if(!d.shots.length)upload.className='primary'
- if(d.shots.length&&s.directorMode==='review')control(src,'button','编辑分镜',()=>switchStage(1))
+ if(d.shots.length)control(src,'button','编辑分镜',()=>switchStage(1))
  el(form,'small',d.shots.length?(d.name||'当前项目')+' · '+d.shots.length+' 镜 · '+d.shots.filter(q=>q.pinned).length+' 镜手选':'先上传脚本，再指定原素材目录。')
 
  function menu(box,label,options){

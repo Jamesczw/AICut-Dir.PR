@@ -139,6 +139,9 @@ def view(w,s,msg=''):
  import shot_media
  tracks=getattr(w,'clips',[])
  out['v1Token']=shot_media.v1_key(tracks)
+ if s.get('freeTake'):
+  take=s['freeTake']
+  out['freeTake']=dict(message=take['message'],sample=w.register(take['path']),pending=take['pending'])
  out['library']={k:dict(w.register(v.get('previewPath') or v['path']) or {},**{a:b for a,b in v.items() if a not in ('path','previewPath')}) for k,v in s['library'].items() if any(k in c['options'] or k in c.get('audioOptions',[]) for c in s['shots'])}
  for k,u in out['library'].items():
   thumb=index_dir(w)/(k+'.jpg')
@@ -488,7 +491,9 @@ def upload(w,h,n):
 split_task=None
 def split_status(w):
  task=split_task
- if not task:return dict(text=progress)
+ if not task:
+  import voice_pool
+  return dict(text=progress,**voice_pool.progress(w))
  if task['scope']!=getattr(w,'scope',''):return dict(text='其他序列正在拆镜')
  now=time.monotonic()
  return dict(text='正在中止拆镜…' if task['stop'].is_set() else task['text'],job=task['job'],
@@ -513,14 +518,21 @@ def split_script(w,file):
 
 def action(w,x):
  global progress
- try:return _action(w,x)
+ try:
+  if x.get('op') in ('voice','clone','voiceFree'):
+   import voice_pool
+   return voice_pool.task(w,lambda:_action(w,x))
+  return _action(w,x)
  finally:progress=''
 
 def _action(w,x):
  global progress
  w.active(x['version']);s=read(w);op=x['op'];progress=''
  if op=='get':
-  if s.get('directorDraft') or any(u.get('created') for u in s['library'].values()):direct.current(w,allow_empty=True)
+  if (x.get('voiceDesk') or x.get('readTimeline')) and getattr(w,'target',None):
+   try:direct.current(w,allow_empty=True)
+   except (ValueError,OSError,TimeoutError):w.clips=[]
+  elif s.get('directorDraft') or any(u.get('created') for u in s['library'].values()):direct.current(w,allow_empty=True)
   video=[r for r in getattr(w,'clips',[]) if r[0]=='V1']
   if len(video)==len(s['shots']):
    for c,r in zip(s['shots'],video):c.update(start=direct.frames(r)[0],end=direct.frames(r)[1])
@@ -529,19 +541,20 @@ def _action(w,x):
   import timeline
   return timeline.read(w,s,x.get('mode','cut'))[2]
  check(s['rev']==x['rev'],'数据已更新，请重连后操作')
- i=int(x.get('index',0));check(op=='script' or 0<=i<len(s['shots']),'请先上传脚本或选择有效镜头')
+ i=int(x.get('index',0));check(op in ('script','reference','clone','voiceFree','voiceFreePlace','voiceTrim','voiceExtract','voiceShelf','voiceCollect','voiceRename','voiceRemove','voiceLex','voiceFile','save') or 0<=i<len(s['shots']),'请先上传脚本或选择有效镜头')
  if op=='adviseShot':return __import__('shot_design').advise(w,s,x)
  if op=='composeBrief':return dict(prompt=__import__('shot_design').prompt(s,i,x.get('note','')[:1800]))
  if op in ('retryPartial','supplement','appendAt','trimShot'):
   import addon
   return addon.handle(w,s,x)
- c=None if op=='script' else s['shots'][i];msg='已保存'
+ c=None if op=='script' or not s['shots'] else s['shots'][i];msg='已保存'
  if op=='script':
   shots=split_script(w,x['file']);progress='分镜已完成，正在保存…';s['parsedShots']=json.loads(json.dumps(shots));f=folder(w)/'current.json'
   if f.exists():(f.parent/(uid()+'.json')).write_bytes(f.read_bytes())
   duration_advice(dict(shots=shots))
   for field in ('supplements','targetFrames','referenceCut','localVoices','directorDraft','directorAudio','directorBrief','directorStrategy','directorWarnings','directorMode','directorLessons'):s.pop(field,None)
   (w.d/'director-native.json').unlink(missing_ok=True)
+  for field in ('voiceSettings','refSource','refWave','refRange','voiceHistory'):s.pop(field,None)
   s.update(cutEpoch=uid(),name=x['name'],source=str(x['file']),shots=shots,relayJobs={},voiceResults={},bindings={},castClips=[],samples=[],speaker=None,library={},sourceCount=0,excludedCount=0,reference=None,preview=None,engine=None,refText='',uploads=[],audio=None,sequence=None)
   if w.ledger()['stage']==1 and w.ledger()['state']=='draft':
    log=w.ledger();log.update(script=str(x['file']),source_hash=hashlib.sha256(x['file'].read_bytes()).hexdigest())
@@ -564,13 +577,16 @@ def _action(w,x):
   style=x.get('style',s['style']);check(isinstance(style,str) and len(style)<500,'风格要求过长')
   if style!=s['style']:s.update(samples=[],speaker=None,style=style)
  elif op=='bind':cast.bind(s,x);msg=x['role']+' 已采用 '+s['refName']
- elif op=='voice':msg=cast.generate(w,s,x.get('target'),x.get('selected'))
+ elif op=='voice':msg=cast.generate(w,s,x.get('target'),x.get('selected'),x.get('auto',True) is True,x.get('variants',1),x.get('local',False) is True)
  elif op=='voicePlace':msg=cast.manual(w,s,x)
  elif op=='reference':msg=voiceclone.upload(w,s,x['file'],x['name'])
  elif op=='clone':
   text=x.get('refText','').strip();check(0<len(text)<=350,'请核对样声原文（最多 350 字）')
-  s.update(refText=text,engine='gpt')
-  s['preview']=str(voiceclone.produce(w,s,True)[0]);msg='克隆试听已生成，确认音色后再生成整片旁白'
+  import voice_desk
+  audition=x.get('audition','').strip()[:150]
+  if not audition:audition=next((t['text'][:65] for t in cast.turns(s) if x.get('role') in t['roles'] and t['text'].strip()),'')
+  s.update(refText=text,engine='qwen')
+  s['preview']=str(voiceclone.produce(w,dict(s,audition=audition,settings=s.get('voiceSettings',{}).get(x.get('role'),{}),lexicon=voice_desk.lexicon(s)),True)[0]);msg='Qwen3-TTS 试听已生成，请选择角色并采用音色，再勾选台词生成配音'
  elif op=='voiceFile':
   import timeline
   check(x.get('target'),'请重新确认音轨')
@@ -585,6 +601,10 @@ def _action(w,x):
   jobs.append(('A1',start,start+frames,path))
   msg=direct.put(w,h,jobs,data,replace_lane='A1');s.update(audio=str(path),castClips=[])
  elif op=='search':msg=search(w,s,x.get('folder',''))
+ elif op.startswith('voice'):
+  import voice_desk
+  msg=voice_desk.handle(w,s,x)
+  if isinstance(msg,dict):return msg
  elif op=='choose':
   check(x['key'] in c['options'],'候选不存在')
   check(not s['library'][x['key']].get('created'),'请重连新版面板后选择生成素材')

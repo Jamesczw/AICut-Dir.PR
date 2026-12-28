@@ -9,7 +9,7 @@ function cutFrames(value){
  if(f>=nominal())throw Error('帧必须小于 '+nominal())
  return ((h*60+m)*60+s)*nominal()+f
 }
-let selectedActor='',studioResolve=null
+let voiceFocus='',voiceAll=false,voiceFilter='',voiceQuery='',voicePrefs={},selectedActor='',studioResolve=null
 function studioConfirm(message){
  return new Promise(resolve=>{
   studioResolve=resolve
@@ -19,7 +19,12 @@ function studioConfirm(message){
 }
 let studioData,studioIndex=0,studioDirty=false,studioBusy=false
 const productionPages=[1,2,3,5,6,10,11],studioCue=new Map()
-function statusStudio(t){if($('studioMsg'))text('studioMsg',t)}
+function statusStudio(t){
+ if($('studioMsg'))text('studioMsg',t)
+ if($('voiceProgress'))text('voiceProgress',t)
+ if($('sampleStatus')&&samplePending)text('sampleStatus',t)
+}
+let samplePending=false
 let astraAllowed=false
 async function authorizeAstra(level='low'){
  if(level!=='low'&&!await studioConfirm('本次使用 Agent · '+levels[level]+'，可能消耗更多额度和时间。继续？'))throw Error('已取消')
@@ -27,7 +32,7 @@ async function authorizeAstra(level='low'){
  if(!astraAllowed)throw Error('未启用 Agent，已取消本次操作')
 }
 async function studioCall(op,extra={},file=null){
- if(['script','voice','search','supplement','cut','pack','generate'].includes(op)){
+ if(['script','voice','search','supplement','cut','pack','generate'].includes(op)&&!extra.local){
   const level=['search','supplement','cut','generate'].includes(op)?strength():'low';await authorizeAstra(level);statusStudio('Agent · '+levels[level]+' · 正在处理，请勿切换序列…')
  }
  let body={op,version:s.version,rev:studioData?.rev,index:studioIndex,...extra}
@@ -49,7 +54,7 @@ async function studioFlush(){
 async function studioPage(){
  let on=productionPages.includes(s.phase)
  $('studio').hidden=!on;document.documentElement.classList.toggle('studioMode',on)
- if([5,10].includes(s.phase))studioLastPick=''
+ if([2,5,10].includes(s.phase))studioLastPick=''
  if(!on){
   clear('studio')
   if(s.phase===8){
@@ -65,7 +70,7 @@ async function studioPage(){
  $('memo').hidden=$('memo').previousElementSibling.hidden=true
  $('footer').hidden=s.actual!==s.phase
  $('status').hidden=true
- await studioCall('get');studioIndex=Math.max(0,Math.min(studioIndex,studioData.shots.length-1));drawStudio()
+ await studioCall('get',{voiceDesk:embedded&&s.phase===2,readTimeline:embedded&&[3,5].includes(s.phase)});studioIndex=Math.max(0,Math.min(studioIndex,studioData.shots.length-1));drawStudio()
 }
 async function studioJob(fn,msg='正在处理…'){
  if(studioBusy||work)return
@@ -81,6 +86,10 @@ async function studioJob(fn,msg='正在处理…'){
    try{
     let p=await api('/studio-progress')
     if(finished||!studioBusy)return
+    if(p.voiceJob&&!stopButton){
+     stopButton=el($('voiceProgress')?.parentElement||$('studioMsg').parentElement,'button','中止任务')
+     stopButton.onclick=async()=>{try{statusStudio((await api('/voice-stop',{job:p.voiceJob})).message);stopButton.disabled=true}catch(e){statusStudio(e.message)}}
+    }
     if(p.job&&msg==='正在解析脚本…'){
      statusStudio(p.text+' · 本批 '+p.batchElapsed+' 秒 · 累计 '+p.elapsed+' 秒')
      if(!stopButton){
@@ -91,7 +100,7 @@ async function studioJob(fn,msg='正在处理…'){
        catch(e){if(!finished){statusStudio(e.message);stopButton.disabled=false}}
       }
      }
-    }else if(p.text)statusStudio(p.text)
+    }else if(p.text)statusStudio(p.text+(p.text.includes('Qwen3-TTS')?' · 已用 '+Math.floor((Date.now()-started)/1000)+' 秒':''))
    }catch(e){if(!finished&&msg==='正在解析脚本…')statusStudio('读取进度失败 · 已等待 '+Math.floor((Date.now()-started)/1000)+' 秒 · '+e.message)}
    finally{polling=false}
   },1200)
@@ -145,7 +154,26 @@ function drawStudio(){
   let b=el(p,'button',title);b.onclick=()=>input.click()
   input.onchange=async()=>{let f=input.files[0];input.value='';if(!f)return
    if(op==='script'&&(d.source||d.rev>0)&&!await studioConfirm('替换当前工作脚本及匹配结果？已完成的序列不变。'))return
-   if(op==='reference'&&!await studioConfirm('请仅使用本人或已获授权的声音。样声将保存到本地项目，用于识别和克隆，不上传云端。确认拥有授权并继续？'))return
+   if(op==='reference'){
+    const note=$('sampleStatus')
+    const fail=m=>{note.textContent=m;note.style.color='#ffb680';note.scrollIntoView({block:'nearest'})}
+    if(!f.size||f.size>25*1024**2)return fail('请选择非空且不超过 25 MB 的音频。')
+    if(work||studioBusy||samplePending)return fail('其他操作正在进行，请稍后重新选择样声。')
+    const here=scope,version=s.version
+    if(!await studioConfirm('导入「'+f.name+'」作为样声。5–15 秒完整保留，超过 15 秒将从前两分钟自动选取 5–15 秒。仅在本机处理，不会自动克隆或写入序列。确认拥有声音授权并继续？')){note.textContent='已取消导入，原样声未更改。';return}
+    if(here!==scope||s.version!==version||s.phase!==2||work||studioBusy)return fail('当前页面或任务已变化，请重新选择样声。')
+    samplePending=true
+    note.style.color='var(--mint)'
+    try{
+     await studioJob(async()=>{
+      await studioCall('reference',{index:j},f)
+      drawStudio()
+      $('sampleStatus')?.scrollIntoView({block:'nearest'})
+     },'正在导入样声 · '+f.name)
+     if(note.isConnected)fail($('studioMsg')?.textContent||'未完成导入，请重新选择样声。')
+    }finally{samplePending=false}
+    return
+   }
    let target=''
    if(op==='voiceFile'){
     try{
@@ -269,104 +297,321 @@ function drawStudio(){
   btn(a,'保存编辑',async()=>statusStudio('已保存编辑'),true)
  }
  if(!c&&n===6){animationPanel(box);return}
- if(!c&&n!==1){
+ if(!c&&n!==1&&n!==2){
   const help={5:'动作匹配、音乐卡点与口播精剪',6:'运动方向转场与 Three.js 粒子动画'}
   if(help[n])el(top,'b',help[n])
   el(top,'p','请先上传分镜脚本，或把素材放入当前序列 V1 后重新点击本阶段。');return
  }
  if(n===2){
-  if(d.directorAudio?.length){
-   const details=el(box,'details',null);el(details,'summary','导演编排 · A1 原声 '+d.directorAudio.length+' 段')
-   for(const v of d.directorAudio)el(details,'small',cutTimecode(v.start)+' – '+cutTimecode(v.end)+' · '+v.name+' · 源入 '+v.offset.toFixed(3)+'s · '+v.cue)
-  }
-  let a=article(),tools=row(a)
-  fileBtn(tools,'上传样声','reference','.mp3,.wav,.aac,.flac,.m4a,.ogg').className='primary'
-  el(a,'small','建议 5–8 秒清晰中文单人干声，无配乐、混响和其他人声。样声与原文仅在本机处理。')
-  if(d.reference){el(a,'b',d.refName);audio(a,d.reference)}
-  const engine={value:'gpt'}
-  el(a,'small','GPT-SoVITS · '+(d.gptReady?'本地 GPU':d.gptStatus||'尚未安装完成'))
-  let ref=el(el(a,'label','样声原文 · 请逐字核对'),'textarea',null)
-  ref.value=d.refText||'';ref.rows=2;ref.maxLength=350;ref.placeholder='上传后自动识别，也可手动输入样声实际说的内容'
-  let options=()=>({engine:engine.value,refText:ref.value.trim()})
-  let clone=btn(a,'克隆声音',()=>action('clone',options()),true)
-  if(d.preview){el(a,'small','克隆试听 · '+(d.engine==='gpt'?'GPT-SoVITS':'ZipVoice'));audio(a,d.preview)}
-  field(a,'style','配音风格需求','以样声为准，可补充语速和节奏要求',d.style)
-  if(!c)return
-  let q=article(),head=row(q),actor=el(head,'select',null)
-  actor.style.cssText='flex:1 1 125px;width:auto';actor.title='选择角色'
-  if(!d.roles.includes(selectedActor))selectedActor=d.roles[0]||''
-  for(let r of d.roles)el(actor,'option',(d.bindings[r]?.sample?'✓ ':'')+r).value=r
-  actor.value=selectedActor
-  actor.onchange=()=>{let r=actor.value;studioJob(async()=>{selectedActor=r;drawStudio()})}
-  let adopt=btn(head,'采用克隆音色',()=>action('bind',{role:selectedActor,...options()}),true)
-  let current=d.bindings[selectedActor]
-  el(q,'small',current?.sample?'已采用 · '+current.name+' / '+current.engine:'该角色尚未绑定音色')
-  audio(q,current?.sample)
+  const roles=d.roles, lines=d.dialogue.filter(t=>t.text.trim()), results=d.voiceResults||{}
+  if(!roles.includes(selectedActor))selectedActor=roles[0]||''
+  const role=selectedActor, assigned=d.bindings[role], cfg=d.voiceSettings?.[role]||{}
   const selectionId=JSON.stringify([scope,d.cutEpoch,d.directorDraft,s.version])
-  if(!turnSelections.has(selectionId))turnSelections.set(selectionId,new Set())
-  const selected=turnSelections.get(selectionId),checks=new Map(),pickTools=row(q)
-  const mark=(label,test)=>{let b=el(pickTools,'button',label);b.onclick=()=>{selected.clear();for(let t of d.dialogue)if(test(t))selected.add(t.key);ready()}}
-  mark('仅选修改台词',t=>d.shots[t.index]?.impact?.some(v=>v.includes('配音'))&&t.text.trim())
-  mark('全部选择',t=>t.text.trim());mark('当前角色全选',t=>t.roles.includes(selectedActor)&&t.text.trim())
-  mark('仅选修改项',t=>checks.get(t.key)?.closest('article').querySelector('.words').value!==undefined&&checks.get(t.key).closest('article').querySelector('.words').value!==t.text||t.modified)
-  mark('清空选择',()=>false)
-  let list=el(q,'div',null);list.style.cssText='max-height:44vh;overflow:auto;display:grid;gap:10px'
-  for(let t of d.dialogue.filter(v=>v.roles.includes(selectedActor))){
-   let block=article(list);block.dataset.turn=t.key
-   const label=el(block,'label',null),box=el(label,'input',null);box.type='checkbox';box.style.width='auto'
-   checks.set(t.key,box);box.onchange=()=>{box.checked?selected.add(t.key):selected.delete(t.key);ready()}
-   el(label,'b',t.shot+' · '+t.roles.join('、')+(t.modified?' · 已修改':''))
-   const result=d.voiceResults?.[t.key]
-   if(result){
-    el(block,'small',(result.lastError||result.status)+' · '+(result.seconds||0)+' 秒 · '+result.text)
-    audio(block,result.sample)
-    if(result.pending&&result.sample){
-     const inputs=row(block),start=frameField(inputs,'替换入点',result.start),end=frameField(inputs,'替换出点',result.end)
-     btn(block,'手动采用此句',async()=>{
-      const a=cutFrames(start.value),b=cutFrames(end.value)
-      const seq=await api('/studio',{op:'target',mode:'voiceFile',version:s.version})
-      if(await studioConfirm('仅写入 A1 '+cutTimecode(a)+' 至 '+cutTimecode(b)+'，将替换区间完全一致的片段。确认采用试听版本？'))await action('voicePlace',{turn:t.key,stamp:result.stamp,start:a,end:b,target:seq.target})
-     })
+  const covered=t=>{const v=d.shots[t.index];return (d.voiceCoverage||[]).some(([x,y])=>x<v.end&&y>v.start)}
+  const missing=t=>!results[t.key]?.sample&&!covered(t)&&!['action','music','broll'].includes(d.shots[t.index]?.kind)
+  const pending=t=>t.modified||missing(t)
+  if(!turnSelections.has(selectionId))turnSelections.set(selectionId,new Set(lines.filter(pending).map(t=>t.key)))
+  const selected=turnSelections.get(selectionId),checks=new Map()
+  for(const k of selected)if(!lines.some(t=>t.key===k))selected.delete(k)
+  const opts=voicePrefs[selectionId]??={auto:true,variants:1}
+  const first=lines.find(t=>t.index===studioIndex&&t.roles.includes(role))||lines.find(t=>t.roles.includes(role))
+  const target=lines.find(t=>t.key===voiceFocus&&t.roles.includes(role))||first
+  if(!lines.some(t=>t.key===voiceFocus&&(voiceAll||t.roles.includes(role))))voiceFocus=target?.key||''
+  const group=(p,label,open=false)=>{const g=el(p,'details',null);g.open=open;el(g,'summary',label);return g}
+  const input=(p,label,value='',type='text')=>{const a=el(el(p,'label',label),type==='textarea'?'textarea':'input',null);if(type!=='textarea')a.type=type;a.value=value;return a}
+  const menu=(p,labels,val)=>{const a=el(p,'select',null);for(const l of labels)el(a,'option',l).value=l;a.value=val;return a}
+  const toggle=(p,label,v)=>{const l=el(p,'label',null),a=el(l,'input',null);a.type='checkbox';a.checked=v;a.style.width='auto';el(l,'span',' '+label);return a}
+  const request=(op,x={})=>api('/studio',{op,index:studioIndex,version:s.version,rev:studioData.rev,...x})
+  const focus=k=>{voiceFocus=k;drawStudio();$('studio').querySelector('[data-turn="'+k+'"]')?.scrollIntoView({block:'center'})}
+  const pick=r=>{selectedActor=r;voiceAll=false;voiceFilter=voiceQuery=voiceFocus='';drawStudio()}
+  let head=article()
+  el(head,'small','Qwen3-TTS 1.7B Base · '+(d.qwenReady?'本机 GPU':'请检查本机模型和运行环境')+'　'+roles.filter(r=>d.bindings[r]?.sample).length+' / '+roles.length+' 个角色已绑定')
+  const actors=row(head)
+  const actor=menu(actors,roles,role);actor.style.cssText='flex:1;min-width:95px;width:auto';actor.title='选择角色'
+  actor.onchange=()=>{const next=actor.value;studioJob(async()=>pick(next))}
+  btn(actors,'音色库',()=>library(false))
+  btn(actors,'AI 推荐音色',()=>library(true))
+  el(head,'b',assigned?.sample?assigned.name+(assigned.engine==='qwen'?' · 当前音色':' · 历史试听，新配音使用 Qwen3-TTS'):'当前角色尚未绑定音色')
+  audio(head,assigned?.sample)
+  const shelf=el(head,'div',null)
+  async function library(suggest){
+   if(suggest&&!await studioConfirm('发送角色名称、示例台词、音色名称和标签给 Agent 推荐音色。不会发送声音文件，也不会自动绑定。'))return
+   let data=await request(suggest?'voiceSuggest':'voiceShelf')
+   shelf.textContent=''
+   const items=suggest?data.matches:data.items
+   const search=input(shelf,'搜索音色、角色或标签')
+   const filters=menu(shelf,['全部','收藏','近期使用','男声','女声'],'全部')
+   const panel=el(shelf,'div',null);panel.className='voiceShelf'
+   function list(){
+    panel.textContent=''
+    const query=search.value.toLowerCase(),filter=filters.value
+    let choices=items.filter(i=>(i.name+' '+i.tags+' '+(i.role||'')).toLowerCase().includes(query)&&(filter==='收藏'?i.star:filter.endsWith('声')?(i.tags+i.name).includes(filter):true))
+    if(filter==='近期使用')choices.sort((a,b)=>b.used-a.used)
+    if(!choices.length)el(panel,'small','未找到匹配音色。可先克隆并保存至音色库。')
+    for(const item of choices){
+     const a=article(panel),r=row(a),person=item.role||role
+     el(r,'b',(item.star?'★ ':'')+(suggest?person+' · ':'')+item.name)
+     el(a,'small',item.tags+' '+(item.why||''));audio(a,item.sample)
+     btn(r,'采用到'+person,async()=>{if(await studioConfirm('将此音色和参数绑定给 '+person+'？已生成的配音保持不变。')){selectedActor=person;await action('voiceUse',{role:person,id:item.id})}})
+     const edit=group(a,'编辑音色'),name=input(edit,'名称',item.name),tags=input(edit,'标签',item.tags),star=toggle(edit,'收藏',item.star)
+     btn(edit,'保存更改',()=>action('voiceRename',{id:item.id,name:name.value,tags:tags.value,star:star.checked}))
+     btn(edit,'删除',async()=>{if(await studioConfirm('从本地音色库删除「'+item.name+'」？独立工程副本保留。'))await action('voiceRemove',{id:item.id,confirm:true})})
     }
    }
-   for(let [k,label,v] of [['words','台词',t.text],['direction','读音说明',t.note],['who','角色（合读用顿号分隔）',t.roles.join('、')]]){
-    let a=el(el(block,'label',label),k==='who'?'input':'textarea',null);a.className=k;a.value=v
-    if(k==='direction')a.placeholder='请输入配音情绪风格、语速等'
-    a.oninput=()=>{studioDirty=true;statusStudio('台词待保存');if(k==='who'){voice.disabled=true;adopt.disabled=true}}
+   search.oninput=filters.onchange=list;list()
+   el(shelf,'button','收起',()=>{shelf.textContent=''})
+  }
+  const cloneArea=group(head,'克隆新音色 · 样声与试音',!assigned?.sample||!!d.reference)
+  const a=cloneArea,tools=row(a)
+  fileBtn(tools,'上传样声','reference','.mp3,.wav,.aac,.flac,.m4a,.ogg').className='primary'
+  btn(tools,'从当前视频提取声音',async()=>{
+   const [track,x,y,,,,node]=latest.split('|')
+   if(track!=='V1'||!node)throw Error('请先在 Premiere 选中 V1 人物镜头。')
+   if(await studioConfirm('确认拥有声音授权？仅提取所选视频区间的源音频，最长两分钟。背景音乐或多人同时说话会影响克隆。'))await action('voiceExtract',{node,range:[+x,+y]})
+  })
+  const note=el(a,'div',d.reference?((d.refRange||'已导入样声')+' · '+(d.refText?'请试听并核对原文':'请试听并填写样声原文')):'请选择已获授权的单人干声。')
+  if(d.shortReference)note.textContent='参考声音时长不足，请重新上传至少 5 秒的人声。'
+  note.id='sampleStatus';note.setAttribute('role','status');note.style.color='var(--mint)'
+  el(a,'small','至少 5 秒，最大 25 MB。5–15 秒完整保留，超过 15 秒从前两分钟自动选取 5–15 秒，仅在本机处理。')
+  if(d.reference){el(a,'b',d.refName);audio(a,d.reference)}
+  const wave=d.refWave
+  if(wave&&d.reference){
+   const canvas=el(a,'canvas',null);canvas.width=880;canvas.height=124;canvas.style.cssText='width:100%;height:62px;touch-action:none;cursor:crosshair'
+   const r=row(a),start=input(r,'开始（秒）',wave.start,'number'),end=input(r,'结束（秒）',wave.end,'number')
+   for(const field of [start,end]){field.step='.01';field.min=0;field.max=wave.duration;field.parentElement.style.flex='1'}
+   const output=el(a,'small',null)
+   function paint(){
+    let ctx=canvas.getContext('2d'),l=+start.value/wave.duration*880,h=+end.value/wave.duration*880
+    ctx.fillStyle='#10151b';ctx.fillRect(0,0,880,124);ctx.fillStyle='#17544f';ctx.fillRect(l,0,h-l,124)
+    wave.peaks.forEach((v,i)=>{let x=i*880/wave.peaks.length,k=Math.max(1,60*Math.sqrt(v/32768));ctx.fillStyle=x>=l&&x<h?'#88f2d5':'#63778c';ctx.fillRect(x,62-k,1.5,k*2)})
+    ctx.fillStyle='#fff';for(const x of [l,h])ctx.fillRect(x-2,0,4,124)
+    output.textContent='拖动两端调整 · 选区 '+(+end.value-start.value).toFixed(2)+' 秒 · 当前样声 '+wave.quality
+   }
+   let drag
+   function change(e){
+    const rect=canvas.getBoundingClientRect(),v=Math.max(0,Math.min(wave.duration,(e.clientX-rect.left)/rect.width*wave.duration))
+    if(!drag)drag=Math.abs(v-start.value)<Math.abs(v-end.value)?start:end
+    drag.value=(drag===start?Math.max(0,Math.min(+end.value-.01,v)):Math.min(wave.duration,Math.max(+start.value+.01,v))).toFixed(2);paint()
+   }
+   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);change(e)}
+   canvas.onpointermove=e=>{if(drag)change(e)}
+   canvas.onlostpointercapture=()=>drag=null;start.oninput=end.oninput=paint;paint()
+   const trim=row(a)
+   btn(trim,'应用选区并识别',()=>action('voiceTrim',{span:[+start.value,+end.value]}))
+   btn(trim,'自动选段',()=>action('voiceTrim'))
+   el(trim,'button','恢复选区',()=>{start.value=wave.start;end.value=wave.end;paint()})
+  }
+  const drafts=opts.refs??={},refkey=d.reference?.key||'new'
+  const ref=input(a,'样声原文 · 请逐字核对',drafts[refkey]??d.refText??'','textarea')
+  ref.maxLength=350;ref.placeholder='上传后自动识别，也可手动输入样声实际说的内容'
+  const audition=input(a,'试音文案 · 优先当前角色代表台词',target?.text?.slice(0,80)||'你好，这是一段声音克隆试听。','textarea');audition.maxLength=150
+  btn(a,'AI 推荐试音台词',async()=>{
+   await authorizeAstra()
+   const answer=await request('voiceExample',{role})
+   audition.value=answer.text;statusStudio(answer.shot+' · 已填入试音文案')
+  })
+  const options=()=>({engine:'qwen',role,refText:ref.value.trim(),audition:audition.value.trim()})
+  const buttons=row(a)
+  let clone=btn(buttons,'克隆声音',()=>action('clone',options()),true)
+  if(d.preview){el(a,'small',d.engine==='qwen'?'克隆试听 · Qwen3-TTS':'旧版试听，请重新克隆后采用');audio(a,d.preview)}
+  let adopt=btn(buttons,'采用克隆音色',()=>action('bind',options()))
+  if(d.preview){
+   const save=group(a,'保存至音色库'),name=input(save,'音色名称',role||d.refName),tags=input(save,'标签');tags.placeholder='例如 女声、知性、商业宣传'
+   const star=toggle(save,'收藏',false)
+   btn(save,'保存音色',()=>action('voiceCollect',{...options(),name:name.value,tags:tags.value,star:star.checked}))
+  }
+  const styleBox=group(head,'配音风格与高级参数 · '+role)
+  const presets=['AI 自动匹配','商业宣传','大气纪录片','自然对话','活力短视频','科技未来','温暖治愈','新闻播报','悬疑反转','激情号召','自由输入']
+  const preset=menu(styleBox,presets,cfg.preset||presets[0])
+  field(styleBox,'style','全片配音风格要求','例如前半段疑问，后半段加快节奏，强调数字。',d.style)
+  const prefs=()=>({preset:preset.value,fit:fit.checked,normalize:norm.checked,...Object.fromEntries(sliders.map(([k,a])=>[k,+a.value]))})
+  let sliders=[]
+  for(const [key,name,min,max,step,def] of [['speed','语速 ×',.7,1.3,.05,1],['pitch','音调（半音）',-4,4,.5,0],['gain','音量 dB',-12,6,1,0],['pause','句内停顿（秒）',0,1.5,.05,0]]){
+   const out=el(styleBox,'small',null),slider=input(styleBox,'',cfg[key]??def,'range')
+   slider.min=min;slider.max=max;slider.step=step;slider.value=cfg[key]??def
+   slider.oninput=()=>out.textContent=name+' '+slider.value;slider.oninput();sliders.push([key,slider,def])
+  }
+  const fit=toggle(styleBox,'自动适配时长，最多加速 15%',cfg.fit!==false),norm=toggle(styleBox,'统一配音响度',cfg.normalize!==false)
+  el(styleBox,'button','恢复默认',()=>{preset.selectedIndex=0;fit.checked=norm.checked=true;for(const [,a,v] of sliders){a.value=v;a.oninput()}})
+  btn(styleBox,'应用到当前角色',()=>action('voiceSettings',{role,prefs:prefs()}))
+  el(styleBox,'small','预设由 Agent 辅助调整语速、音调。具体情绪表现受样声和模型限制。参数修改后请应用。')
+  const q=article(),bar2=row(q)
+  el(bar2,'b','台词编辑 · '+lines.length+' 句')
+  btn(bar2,'发音词典',async()=>{
+   const r=await request('voiceShelf')
+   const editor=el(q,'article',null);q.insertBefore(editor,bar2.nextSibling)
+   const terms=[...new Set(lines.flatMap(t=>t.text.match(/[A-Z]{2,}[0-9]*|[0-9]+(?:[.][0-9]+)?[+%年]?/g)||[]))].slice(0,20)
+   if(terms.length)el(editor,'small','台词中可核对的读法 · '+terms.join('、'))
+   const scopeBox=menu(editor,['当前工程','跨工程共用'],'当前工程')
+   const words=input(editor,'每行填写 原词=读法，工程词条优先','','textarea')
+   words.placeholder='SKU=S K U\nOTC=O T C\n50000+=五万以上'
+   words.rows=6
+   const sync=()=>words.value=Object.entries(scopeBox.selectedIndex?r.shared:d.voiceLex||{}).map(([a,b])=>a+'='+b).join('\n')
+   scopeBox.onchange=sync;sync()
+   el(editor,'small','仅影响朗读，原台词和字幕不变。四位年份自动逐字朗读。')
+   btn(editor,'保存词典',()=>action('voiceLex',{text:words.value,shared:!!scopeBox.selectedIndex}))
+   el(editor,'button','关闭',()=>editor.remove())
+  })
+  const pickTools=row(q),search=input(q,'',voiceQuery);search.placeholder='搜索镜号、角色、台词'
+  const filter=menu(pickTools,['全部状态','已修改','缺少配音','已生成','待采用','失败'],voiceFilter||'全部状态')
+  filter.style.width='auto'
+  btn(pickTools,voiceAll?'仅当前角色':'全部角色',async()=>{voiceAll=!voiceAll;drawStudio()})
+  const mark=(label,test)=>{let b=el(pickTools,'button',label);b.onclick=()=>{selected.clear();for(let t of lines)if(test(t))selected.add(t.key);ready()}}
+  mark('仅选修改项',t=>t.modified||checks.get(t.key)?.closest('article')?.dataset.edited)
+  mark('仅选未生成',missing)
+  mark('全部选择',()=>true);mark('当前角色全选',t=>t.roles.includes(role))
+  mark('清空选择',()=>false)
+  const list=el(q,'div',null);list.className='voiceLines'
+  const failed=t=>{let v=results[t.key];return v&&(v.lastError||!v.sample)}
+  function refresh(){
+   voiceQuery=search.value;voiceFilter=filter.value
+   for(const t of lines){
+    const check=checks.get(t.key);if(!check)continue
+    let block=check.closest('article'),r=results[t.key]
+    block.hidden=!(t.shot+t.roles.join('')+block.querySelector('.words').value).includes(voiceQuery)||![true,t.modified||block.dataset.edited,missing(t),r?.sample,r?.pending&&r?.sample,failed(t)][filter.selectedIndex]
    }
   }
-  btn(q,'保存编辑',()=>{drawStudio();statusStudio('角色与台词已保存')})
-  const hint=el(q,'small','')
-  let r=row(article())
-  let summary=el(q,'small','生成前会读取当前序列 V1 的实际剪点。')
+  search.oninput=filter.onchange=refresh
+  const generate=async(keys,auto,variants=1,local=false)=>{
+   if(!keys.length)throw Error('请选择需要生成的台词')
+   const wrong=studioData.dialogue.filter(t=>keys.includes(t.key)&&t.roles.some(k=>!studioData.bindings[k]?.sample))
+   if(wrong.length===keys.length)throw Error('请先为所选角色绑定音色：'+[...new Set(wrong.flatMap(t=>t.roles))].join('、'))
+   const seq=auto?await inspect():null
+   if(auto&&!await studioConfirm(summary.textContent+'。将按已保存的文字生成 '+keys.length+' 句并写入 A1，超长或边界不明只保留候选。'))return
+   await studioCall('voice',{target:seq?.target,auto,variants,selected:keys,local})
+   for(const key of keys)if(studioData.voiceResults?.[key]?.sample&&!studioData.voiceResults[key].lastError)selected.delete(key)
+   drawStudio()
+   if(keys.length===1)$('studio').querySelector('[data-turn="'+keys[0]+'"]')?.scrollIntoView({block:'center'})
+  }
+  let playing
+  for(const t of lines.filter(t=>voiceAll||t.roles.includes(role))){
+   const block=article(list);block.dataset.turn=t.key
+   const head=row(block),check=toggle(head,t.shot,false)
+   checks.set(t.key,check);check.onchange=()=>{check.checked?selected.add(t.key):selected.delete(t.key);ready()}
+   const result=results[t.key],shot=d.shots[t.index]
+   const title=el(head,'button',t.roles.join('、')+' · '+t.text);title.className='lineTitle'
+   const state=el(head,'small',failed(t)?'失败':t.modified?'已修改':result?.pending?'待采用':result?.sample?'已生成':covered(t)?'A1 已有声音':'未生成')
+   const inside=el(block,'div',null);inside.className='lineBody';inside.hidden=t.key!==(voiceFocus||target?.key)
+   title.onclick=()=>{
+    const open=inside.hidden
+    for(const z of list.querySelectorAll('.lineBody'))z.hidden=true
+    inside.hidden=!open;voiceFocus=open?t.key:''
+    if(open){studioIndex=t.index;if(t.roles.includes(role))audition.value=t.text.slice(0,80)}
+   }
+   const startFrame=shot.start??0,endFrame=shot.end??Math.round(shot.dur*fps())
+   if(shot.end!=null)el(inside,'small',cutTimecode(startFrame)+' – '+cutTimecode(endFrame)+' · 镜头 '+((endFrame-startFrame)/fps()).toFixed(2)+' 秒')
+   for(let [k,label,v] of [['words','台词',t.text],['direction','读音说明',t.note],['who','角色（合读用顿号分隔）',t.roles.join('、')]]){
+    let e=input(inside,label,v,k==='who'?'text':'textarea');e.className=k
+    if(k==='direction')e.placeholder='请输入配音情绪风格、语速等'
+    e.oninput=()=>{studioDirty=true;block.dataset.edited='1';state.textContent='已修改';statusStudio('台词待保存');if(k==='who'){voice.disabled=true;adopt.disabled=true}}
+   }
+   const tools=row(inside)
+   btn(tools,'定位时间轴',async()=>{await request('voiceLocate',{turn:t.key});statusStudio('已定位到 '+t.shot)})
+   btn(tools,result?.sample?'重新生成':'生成试听',async()=>{voiceFocus=t.key;await generate([t.key],false,+versions.value,true)},true)
+   btn(tools,'AI 优化表达',async()=>{
+    await authorizeAstra()
+    const r=await request('voiceDirection',{turn:t.key})
+    const area=el(inside,'article',null)
+    el(area,'small',r.short+' · '+r.note)
+    for(const [k,v,label] of [['words',r.short,'填入精简台词'],['direction',r.note,'填入配音建议']])el(area,'button',label,()=>{let e=inside.querySelector('.'+k);e.value=v;e.oninput()})
+   })
+   if(result){
+    const delta=result.seconds-(result.end-result.start)/fps()
+    el(inside,'small',(result.lastError||result.status)+' · '+(result.seconds||0)+' 秒'+(delta>0?' · 超出 '+delta.toFixed(2)+' 秒':'')+' · '+result.text)
+    audio(inside,result.sample)
+    if(result.sample){
+     el(tools,'button','上下句连听',()=>{
+      if(playing){playing.pause();playing=null;return}
+      const at=lines.indexOf(t),queue=lines.slice(Math.max(0,at-1),at+2).map(v=>results[v.key]?.sample?.url).filter(Boolean)
+      const next=()=>{if(!queue.length||!inside.isConnected){playing=null;return}playing=new Audio(queue.shift());playing.onended=next;playing.play().catch(()=>{playing=null;statusStudio('试听不可用')})};next()
+     })
+     const inputs=row(inside),start=frameField(inputs,'替换入点',result.start),end=frameField(inputs,'替换出点',result.end)
+     function use(p,r,label){
+      btn(p,label,async()=>{
+       const a=cutFrames(start.value),b=cutFrames(end.value)
+       const seq=await api('/studio',{op:'target',mode:'voiceFile',version:s.version})
+       if(await studioConfirm('只将「'+r.text+'」写入 A1 '+cutTimecode(a)+' – '+cutTimecode(b)+'，不覆盖相邻台词。确认采用？'))await action('voicePlace',{turn:t.key,stamp:r.stamp,start:a,end:b,target:seq.target,confirm:true})
+      })
+     }
+     use(inside,result,'手动采用此句')
+     if(delta>0)btn(inside,'自动调整语速',async()=>{voiceFocus=t.key;await studioCall('voiceRetime',{turn:t.key,stamp:result.stamp});drawStudio()})
+     const history=group(inside,'历史版本 · '+(d.voiceHistory?.[t.key]?.length||1))
+     for(const r of d.voiceHistory?.[t.key]||[result]){
+      el(history,'small',(result.applied===r.stamp?'当前采用 · ':'')+r.seconds+' 秒 · '+r.text)
+      audio(history,r.sample);if(r.sample)use(history,r,'采用此版本')
+     }
+    }
+   }
+  }
+  refresh()
+  const manage=row(q)
+  btn(manage,'保存编辑',async()=>{drawStudio();statusStudio('角色与台词已保存')})
+  const summary=el(q,'small','写入前读取 Premiere 实际剪点。仅试听不写入。')
   const inspect=async()=>{
    let seq=await api('/studio',{op:'target',mode:'voice',version:s.version})
    summary.textContent=seq.project+' / '+seq.name+' · V1 '+seq.count+' 段 → '+seq.shots+' 镜 · '+cutTimecode(seq.first)+' 至 '+cutTimecode(seq.last)+' · '+seq.method
    return seq
   }
-  btn(q,'检查粗剪时间轴',async()=>{await inspect();statusStudio('检查完成 · '+summary.textContent)})
-  let voice=btn(r,'生成旁白配音',async()=>{
-   const keys=[...selected];if(!keys.length)return
-   const seq=await inspect()
-   if(await studioConfirm(summary.textContent+'。只生成所选 '+keys.length+' 句，按已保存的台词写入 A1。超长或边界不明只保留候选，继续？')){
-    await studioCall('voice',{target:seq.target,selected:keys})
-    for(const key of keys)if(studioData.voiceResults?.[key]?.sample&&!studioData.voiceResults[key].lastError)selected.delete(key)
-    drawStudio()
-   }
+  btn(manage,'检查粗剪时间轴',inspect)
+  fileBtn(manage,'上传已有配音','voiceFile','.mp3,.wav,.aac,.flac,.m4a,.ogg')
+  audio(q,d.audio)
+  const footer=article();footer.className='voiceFooter'
+  const progress=el(footer,'small',null);progress.id='voiceProgress';progress.textContent=d.freeTake&&d.message===d.freeTake.message?d.message:'';progress.setAttribute('role','status')
+  const free=input(footer,'自由配音（选填）',opts.free||'','textarea')
+  free.id='freeVoiceText';free.rows=2;free.style.cssText='min-height:48px;height:54px;resize:vertical'
+  free.placeholder='输入文字，使用当前克隆音色生成并放到播放头空音轨。留空则生成勾选台词。'
+  const hasClone=d.engine==='qwen'&&!!d.preview,hasRole=assigned?.engine==='qwen'&&!!assigned.sample
+  const sourceBar=row(footer)
+  const chooseVoice=el(sourceBar,'select',null);chooseVoice.title='自由配音音色'
+  if(hasClone)el(chooseVoice,'option','当前克隆 · '+d.refName).value='clone'
+  if(hasRole)el(chooseVoice,'option',role+' · '+assigned.name).value='role'
+  if(d.freeTake){
+   const result=group(q,'最近一次自由配音 · '+d.freeTake.message,d.freeTake.pending)
+   audio(result,d.freeTake.sample)
+   if(d.freeTake.pending)btn(result,'放置到当前播放头',()=>action('voiceFreePlace'))
+  }
+  const batchOptions=row(footer),r=row(footer),versions=menu(batchOptions,['1','2','3'],String(opts.variants))
+  versions.style.width='auto';versions.title='每句版本数'
+  el(batchOptions,'small','版 / 句')
+  const auto=toggle(batchOptions,'自动铺排到 A1',opts.auto)
+  const hint=el(footer,'small',null)
+  const voice=btn(r,'生成旁白配音',async()=>{
+   const text=free.value.trim()
+   if(!text)return generate([...selected],auto.checked,+versions.value)
+   statusStudio('正在本机生成自由配音…')
+   await studioCall('voiceFree',{text,role,source:chooseVoice.value,refText:ref.value.trim()})
+   drawStudio()
   },true)
+  free.oninput=()=>{opts.free=free.value;ready()}
+  chooseVoice.onchange=()=>ready()
+  const retry=btn(r,'失败重试',()=>generate(lines.filter(failed).map(t=>t.key),false,1,true))
+  retry.hidden=!lines.some(failed)
+  versions.onchange=()=>{opts.variants=+versions.value;ready()}
+  auto.onchange=()=>opts.auto=auto.checked
   function ready(){
-   clone.disabled=!d.gptReady||!d.reference||!ref.value.trim()
-   adopt.disabled=!selectedActor||!d.preview||engine.value!==d.engine||ref.value.trim()!==d.refText
+   clone.disabled=d.shortReference||!d.qwenReady||!d.reference||!ref.value.trim()
+   adopt.disabled=!role||!d.preview||d.engine!=='qwen'||ref.value.trim()!==d.refText
    for(const [k,b] of checks)b.checked=selected.has(k)
-   const missing=[...new Set(d.dialogue.filter(t=>selected.has(t.key)).flatMap(t=>t.roles))].filter(r=>!d.bindings[r]?.sample)
-   hint.textContent=missing.length?'选中角色待绑定音色 · '+missing.join('、'):'仅处理勾选的台词，明显过长的配音留作候选。'
+   const people=[...new Set(lines.filter(t=>selected.has(t.key)).flatMap(t=>t.roles))]
+   const unbound=people.filter(r=>!d.bindings[r]?.sample)
+   auto.disabled=+versions.value>1;auto.checked=!auto.disabled&&opts.auto
+   hint.textContent=people.length+' 个角色'+(unbound.length?' · 待绑定 '+unbound.join('、'):'')+(auto.disabled?' · 多版本仅生成候选':'')+' · 单句试听仅本地合成'
+   const custom=!!free.value.trim()
+   sourceBar.style.display=custom&&chooseVoice.options.length?"":"none"
+   batchOptions.style.display=custom?"none":""
+   versions.disabled=custom
+   if(custom){
+    auto.disabled=true;auto.checked=false
+    const changed=chooseVoice.value==='clone'&&ref.value.trim()!==d.refText
+    hint.textContent=changed?'样声原文已更改，请重新克隆声音':chooseVoice.value?'仅生成框内文字 1 版 · 自动导入素材库并铺到播放头空音轨':'请先克隆声音或绑定角色音色'
+    voice.disabled=changed||!chooseVoice.value||!d.qwenReady
+    voice.textContent='生成旁白配音'
+    return
+   }
    voice.disabled=!selected.size
    voice.textContent='生成旁白配音（已选 '+selected.size+' 句）'
   }
-  ref.oninput=()=>{ready();statusStudio('点击「克隆声音」更新试听')};ready()
-  fileBtn(r,'上传音频','voiceFile','.mp3,.wav,.aac,.flac,.m4a,.ogg')
-  el(r.parentNode,'small','先粗剪，再按 V1 实际剪点分句写入 A1，保留其他轨道。上传整片音频可跳过克隆。');audio(r.parentNode,d.audio)
-  r.parentNode.appendChild(voice)
+  ref.oninput=()=>{drafts[refkey]=ref.value;ready();statusStudio('点击「克隆声音」更新试听')};ready()
  }
  if([3,5].includes(n)&&d.directorDraft&&!d.nativePatch)el(top,'small','Premiere 正在使用旧桥接。单镜操作将生成静音副本。重开扩展或保存并重启 Premiere 后可直接引用原片。').style.color='#ffbd89'
  if(n===3){
@@ -380,10 +625,10 @@ function drawStudio(){
     el($('bar'),'button','查看素材列表',close).className='primary'
    }
   },true)
-  dir.oninput=()=>go.disabled=!dir.value.trim()||!d.directorDraft;dir.oninput()
+  dir.oninput=()=>go.disabled=!dir.value.trim();dir.oninput()
   btn(bar,'刷新序列',()=>action('get'))
   el(top,'small','扫描本机视频和图片。Agent 接收新素材抽帧、文件名与镜头说明，手动改动的镜头可能另取一帧。匹配后只铺到画面上方可用的空轨，保留原音轨。')
-  if(!d.directorDraft)el(top,'p','请先完成导演初剪并写入当前序列。')
+  if(!d.directorDraft)el(top,'p','按当前序列 V1 检索匹配，也可手动采用到播放头。')
   for(const record of d.partialResults||[]){
    const card=article(top);el(card,'b',record.group+' · 未完成 '+record.errors.length+' 段')
    for(const err of record.errors)el(card,'small',err)
@@ -439,7 +684,7 @@ function drawStudio(){
    const a=article(list),r=row(a),live=q.live
    a.dataset.shotCandidate=j;el(r,'b',q.id).className='pin'
    el(r,'span',q.desc||q.original||q.line)
-   if(!live){el(a,'small',q.placementError||q.sourceNote||'请先完成导演初剪，刷新当前镜头。');return}
+   if(!live){el(a,'small',q.placementError||q.sourceNote||'请检查当前 V1 片段与分镜的对应关系并刷新。');return}
    btn(a,'无损截取原片',async()=>{
     const v=await creation('extractOriginal',{index:j,snapshot:d.v1Token})
     el(a,'small',v.message);statusStudio(v.message)
@@ -532,9 +777,10 @@ let studioLastPick=''
 function studioFollow(){
  if(!studioData||studioBusy||studioDirty||work||!$('modal').hidden)return
  const [t,a,b,pos,name,seq,id]=latest.split('|')
- if(!id||t!=='V1'||studioLastPick===seq+id)return
+ if(!id||!(t==='V1'||s.phase===2&&t==='A1')||studioLastPick===seq+id)return
  studioLastPick=seq+id
  let j=studioData.shots.findIndex(c=>c.start===+a&&c.end===+b)
+ if(j<0&&s.phase===2)j=studioData.shots.findIndex(c=>c.start<=+pos&&c.end>+pos)
  if(j<0&&studioData.name==='当前项目'){
   let shot=s.clips.find(q=>q.a===+a&&q.b===+b)?.shot
   j=studioData.shots.findIndex(c=>c.id===shot)
@@ -543,7 +789,7 @@ function studioFollow(){
  studioIndex=j
  if(s.phase===2){
   let turn=studioData.dialogue.find(t=>t.index===j)
-  if(turn){selectedActor=turn.roles[0];drawStudio();let block=$('studio').querySelector('[data-turn="'+turn.key+'"]');if(block)block.scrollIntoView({block:'nearest'})}
+  if(turn){voiceFocus=turn.key;voiceFilter=voiceQuery='';selectedActor=turn.roles[0];drawStudio();let block=$('studio').querySelector('[data-turn="'+turn.key+'"]');if(block)block.scrollIntoView({block:'nearest'})}
   return
  }
  if(s.phase===3)return

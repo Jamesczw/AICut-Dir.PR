@@ -156,9 +156,9 @@ function updateChat(a){
  if(!embedded)return
  const b=$('projectChat'),waiting=a.chat==='connecting'||chatOpening
  b.hidden=false
- b.disabled=waiting||!scope||scope!==a.scope||(!s||s.directorMode==='first')&&(!a.chat||a.chat==='none')
+ b.disabled=waiting||!scope||scope!==a.scope||!s
  b.textContent=waiting?'关联中…':a.chat==='retry'?'重连工程对话':Date.now()<chatNotice?'已请求打开 ↗':'工程对话 ↗'
- b.title=b.disabled&&!waiting?'确认导演方案并开始剪辑后自动关联':'在本工程的同一个 Agent 对话输入修改要求'
+ b.title=b.disabled&&!waiting?'请先连接当前工程与序列':'在本工程的同一个 Agent 对话输入修改要求'
 }
 $('projectChat').onclick=async()=>{
  if(chatOpening||!scope)return
@@ -270,10 +270,9 @@ function build(){
   const home=el(nav,'button',null,()=>switchStage(11));home.id='directorHome'
   el(home,'span','Agent 导演');home.className=s.phase===11?'now':''
   nav.prepend(home)
-  if(s.directorMode==='first')for(const b of buttons){b.disabled=true;b.title='导演粗剪写入序列后解锁'}
   if(s.externalMedia){entry.disabled=false;entry.title='使用 Agent 已剪辑的当前序列'}
   if(s.directorMode==='manual'){home.disabled=true;home.title='本工程已永久退出导演模式';home.firstChild.textContent='人工精修'}
-  $('history').disabled=s.directorMode==='first'
+  $('history').disabled=false
   for(const [label,id] of [['脚本与素材',1],['剪辑与后期',5],['交付',9]]){
    const first=buttons.find(b=>b.querySelector('span').textContent===stages[id])
    if(first){const tag=el(nav,'small',label);tag.className='navGroup';first.before(tag)}
@@ -295,8 +294,7 @@ function build(){
  s.clips.forEach((c,j)=>{let a=el(list,'button',null,()=>jump(j));let img=el(a,'img',null);img.loading='lazy';if(c.img)img.src=c.img;else img.hidden=true;let t=el(a,'span',null);el(t,'em',c.shot);el(t,'span',c.name.slice(c.shot.length));el(a,'small',s.hasVideo?tc(c.a):'');el(select,'option',c.name).value=j})
  setShot(i)
 }
-async function load(advance=false){let obj=await api('/flow');if(advance===true&&embedded){phase=obj.phase;notesByPage.delete(s.phase);$('memo').value=notesByPage.get(phase)||'';picked=null;latest=''}let initial=!s;s=obj;s.actual=s.phase;if(embedded){if(s.directorMode==='first')phase=s.externalMedia&&phase===10?10:11
- else if(s.directorMode==='manual'&&(!phase||phase===11))phase=s.actual
+async function load(advance=false){let obj=await api('/flow');if(advance===true&&embedded){phase=obj.phase;notesByPage.delete(s.phase);$('memo').value=notesByPage.get(phase)||'';picked=null;latest=''}let initial=!s;s=obj;s.actual=s.phase;if(embedded){if(s.directorMode==='manual'&&(!phase||phase===11))phase=s.actual
  else phase=phase||11
  s.phase=phase}if(!embedded&&initial&&s.hasVideo){v.poster=s.clips[0]?.img||'';v.src='/review.mp4'+(scope?'?'+scope:'')}build();await audioInit();$('capZone').hidden=s.phase!==8;$('story').hidden=s.phase===8;if(embedded){panelPage();await studioPage()}if(initial)await api('/decision',{action:'check',version:s.version,embedded})}
 $('recognize').onclick=()=>run(async()=>{
@@ -342,7 +340,6 @@ async function saveFields(){
  say('已保存编辑')
 }
 async function switchStage(n){
- if(s.directorMode==='first'&&n!==11&&!(s.externalMedia&&n===10))throw Error('请先在 Agent 导演完成原片粗剪')
  if(s.directorMode==='manual'&&n===11)throw Error('本工程已进入人工精修')
  if(soundBusy||studioBusy)return say('正在处理，请稍候')
  await studioFlush();await saveFields()

@@ -264,7 +264,6 @@ def open_for(w):
  import contexts,relay,director_gate
  contexts.verify(w)
  base=workspace(w)
- require(status(w)!='none' or director_gate.mode(w)!='first','请先确认导演方案并开始剪辑。')
  if host_agent.external():
   context(w)
   host_agent.connect(base,w.target[0],opening=True)

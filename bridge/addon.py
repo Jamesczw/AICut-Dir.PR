@@ -11,7 +11,7 @@ def lane_for(h,occupied,a,b):
 def active(w,s,x):
  h,data=direct.current(w,allow_empty=True)
  check(x.get('snapshot')==shot_media.v1_key(data),'V1 已改变，请刷新镜头后再操作')
- check(s.get('directorDraft') and director_gate.mode(w) in ('manual','review'),'请先完成导演自动铺排')
+ if not s.get('directorDraft'):return h,data
  record=json.loads((w.d/'director-native.json').read_text('utf8'))
  check(record['scope']==w.scope and record['draft']==s['directorDraft'],'当前序列没有对应的导演初版')
  return h,data
@@ -44,7 +44,7 @@ def write(w,s,h,data,jobs,pointer=None):
  if pointer is not None:check(playhead(now)==pointer,'播放头已移动，请在新的位置重新采用')
  for _,_,_,key,_,_ in jobs:media(s,key)
  msg=direct.put(w,h,rows,data,position=pointer)
- if native:
+ if native and s.get('directorDraft') and (w.d/'director-native.json').is_file():
   import edit_recipe as er
   path=w.d/'director-native.json'
   record=json.loads(path.read_text('utf8'))
@@ -191,7 +191,7 @@ def decorate(w,s,out,tracks):
  out.pop('supplements',None)
  out['supplementFolder']=extra.get('folder','')
  out['supplementSummary']=extra.get('summary','')
- if not s.get('directorDraft'):return
+ if not s.get('directorDraft') and not any(r[0]=='V1' for r in tracks):return
  out['nativePatch']=any(t.startswith('PATCH1:') for t in (getattr(w,'clipHeader',None) or []))
  for i,c in enumerate(out['shots']):
   try:c['live']=actual(w,s,i,tracks)

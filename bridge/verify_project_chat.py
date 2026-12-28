@@ -47,8 +47,8 @@ def run(root):
   while pc.status(w)=='connecting' and time.time()<end:time.sleep(.05)
   assert pc.status(w)=='ready',pc.status(w)
  with patch.object(os,'startfile') as launch,patch.object(relay,'installed',return_value=True):
-  reject(lambda:pc.open_for(a))
   assert not seen
+  pc.open_for(a);launch.assert_called_once();launch.reset_mock()
   pc.prepare(a);pc.prepare(b);wait(a)
   base=pc.workspace(a);r=pc.record(base)
   assert r['source']=='premiere' and r['ready'] and pc.workspace(b)==base
@@ -81,12 +81,12 @@ def run(root):
   pc.open_for(c)
   launch.assert_called_with('codex://threads/'+original)
   assert pc.record(pc.workspace(c))['source']=='codex'
-  reject(lambda:director_gate.allow(c,'/relay','open'))
+  director_gate.allow(c,'/relay','open')
   c.clips=[['V1']]
   director_gate.allow(c,'/relay','open')
-  reject(lambda:director_gate.allow(c,'/studio','cut'))
-  reject(lambda:director_gate.allow(c,'/relay','audioScan'))
-  print('PASS external cut opens single-shot returns only after V1 exists')
+  director_gate.allow(c,'/studio','cut')
+  director_gate.allow(c,'/relay','audioScan')
+  print('PASS independent tools before and after V1 exists')
   reject(lambda:pc.bind(c.target[0],r['thread']))
   assert seen.count('thread/start')==before and seen.count('project/create')==1
   print('PASS return to Codex origin, separate same-named projects, reject silent rebinding')
