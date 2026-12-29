@@ -81,14 +81,14 @@ def transcripts(w,d,media,keys,notify,cache_only=False):
  for k in dict.fromkeys(keys):
   m=media.get(k)
   if tokens.get(k) or not m or not m['sound'] or m['role']!='scene':continue
-  try:p=root/('words-'+studio.media_key(Path(m['path']))+'.json')
+  try:p=root/('cn022-'+studio.media_key(Path(m['path']))+'.json')
   except OSError:continue
   try:tokens[k]=json.loads(p.read_text('utf8'));continue
   except (ValueError,OSError):pass
   if cache_only:continue
   if duration+m['secs']>240 or len(jobs)>=20:continue
   duration+=m['secs'];jobs[k]=m;paths[k]=p
- if jobs and (w.tools/'speech'/'vosk-model-small-cn-0.22').is_dir():
+ if jobs and (w.tools/'speech'/'vosk-model-cn-0.22').is_dir():
   notify('本地对白反查 · '+str(len(jobs))+' 条候选')
   try:
    with tempfile.TemporaryDirectory(dir=d) as tmp:
@@ -306,4 +306,3 @@ def run(w,d,cfg,notify):
   final=df.load(d,'final')
   final['dialogueSync']='快速匹配到时 · 沿用原剪点，待核' if isinstance(e,TimeoutError) else '本地对白定位未完成，沿用原剪点 · '+type(e).__name__
   df.save(d,'final',final)
-

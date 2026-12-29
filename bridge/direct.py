@@ -164,7 +164,7 @@ def caption_status(w):
 
 def apply(w,x):
  if x.get('op')!='caption':return _apply(w,x)
- w.captionStage=dict(text='读取 A1 原声')
+ w.captionStage=dict(text='定位 A1 原声和各轨配音')
  try:return _apply(w,x)
  finally:
   p=getattr(w,'captionProgress',None)
@@ -180,7 +180,7 @@ def _apply(w,x):
   folder=w.d/'panel-edits'/str(n);folder.mkdir(parents=True,exist_ok=True)
   if n in [7,8] and not (folder/'清单.csv').exists():
    (folder/'清单.csv').write_text(('镜号,音轨,入出点,音源,增益与淡变,授权,试听' if n==7 else '镜号,开始秒,结束秒,字幕')+'\n',encoding='utf-8-sig')
- h,data=current(w)
+ h,data=current(w,allow_empty=True) if op=='caption' else current(w)
  if op=='sync':
 
   sync(w,h,data);return dict(message='已经同步 '+h[2])
@@ -222,54 +222,72 @@ def _apply(w,x):
 
  key=uuid.uuid4().hex[:10]
  if op=='caption':
-  tracks=[(float(r[1]),float(r[2]),source_in(w,r),r[6]) for r in data if r[0]=='A1' and r[5]=='online']
-  check(tracks,'请检查 A1 是否有在线原声')
+  import studio,caption_sources as cs
+  session=studio.read(w)
+  tracks,fixed,lanes,used,trim=cs.plan(w,session,data)
+  check(tracks or fixed,'未找到在线 A1 原声或本工程生成的配音')
   job=folder/('识别_'+key+'.json');w.captionProgress=job.with_suffix('.progress')
-  w.captionStage=dict(text='加载本地语音识别器')
-  job.write_text(json.dumps(dict(project=str(w.tools.parent/'project'),tracks=tracks,progress=str(w.captionProgress))),encoding='utf8')
-  p=sp.run([sys.executable,'-B',str(Path(captions.__file__).resolve()),str(job)],cwd=w.tools/'speech',capture_output=True,creationflags=sp.CREATE_NO_WINDOW,timeout=480)
-  try:w.captionProgress.unlink(missing_ok=True)
-  except OSError:pass
-  w.captionStage=dict(text='整理字幕时间码')
-  check(not p.returncode,'识别失败 '+p.stderr.decode('utf8','replace')[-260:])
-  lines=json.loads(job.with_suffix('.jsonl').read_text(encoding='utf8'))
+  lines=[];words=[];notes=['、'.join(lanes),'复用配音原文 '+str(used)+' 段']
+  if trim:notes.append('剪短或变更后重新识别 '+str(trim)+' 段')
+  if tracks:
+   w.captionStage=dict(text='加载 Vosk 中文完整版')
+   job.write_text(json.dumps(dict(project=str(w.tools.parent/'project'),tracks=tracks,progress=str(w.captionProgress),captionMode=True)),encoding='utf8')
+   try:
+    p=sp.run([sys.executable,'-B',str(Path(captions.__file__).resolve()),str(job)],cwd=w.tools/'speech',capture_output=True,creationflags=sp.CREATE_NO_WINDOW,timeout=480)
+    check(not p.returncode,'识别失败 '+p.stderr.decode('utf8','replace')[-260:])
+    lines=json.loads(job.with_suffix('.jsonl').read_text(encoding='utf8'))
+    words=json.loads(job.with_suffix('.words.json').read_text(encoding='utf8'))
+    bad=job.with_suffix('.failed')
+    if bad.exists():notes.append('未识别 '+bad.read_text(encoding='utf8')+' 段')
+   except (OSError,ValueError,sp.TimeoutExpired) as exc:
+    if not fixed:raise
+    notes.append('部分原声识别失败，仅保留可用结果')
+   finally:
+    try:w.captionProgress.unlink(missing_ok=True)
+    except OSError:pass
+  w.captionStage=dict(text='准备上下文与脚本参考')
   f=job.with_suffix('.srt');ref=w.video/'字幕.srt'
-  if ref.exists() and x.get('proof'):
-   w.captionStage=dict(text='参考已有字幕校正专名')
-   def secs(v):
-    h1,m1,v1=v.replace(',','.').split(':');return int(h1)*3600+int(m1)*60+float(v1)
-   other=[[secs(a),secs(b),t] for a,b,t in re.findall(r'([\d:,]+) --> ([\d:,]+)\n([^\n]+)',ref.read_text(encoding='utf-8-sig'))]
-   for r in lines:
-    t=''.join(t for a,b,t in other if a<r[1] and b>r[0])
-    t=re.sub(r'\W','',t);m=difflib.SequenceMatcher(None,r[2],t,autojunk=False).get_matching_blocks()[:-1]
-    if m and sum(k.size for k in m)>.65*len(r[2]):
-     alt=t[m[0].b:m[-1].b+m[-1].size]
-     if abs(len(alt)-len(r[2]))<=1 and len(alt)>=len(r[2]):r[2]=alt
-   # Prefer already timed phrases where the local speech transcript corroborates the reference.
-   def norm(t):return re.sub(r'\W','',t)
-   def nearby(a,b):
-    return norm(''.join(txt for l,r,txt in lines if l<b+.15 and r>a-.15))
-   def supported(a,b,t):
-    u=norm(t);v=nearby(a,b)
-    return bool(u and v) and sum(z.size for z in difflib.SequenceMatcher(None,u,v,autojunk=False).get_matching_blocks())>=len(u)*.45
-   if other and other[-1][1]<=tracks[-1][1]+.04 and sum(supported(*r) for r in other)>=.8*len(other) and abs(other[-1][1]-lines[-1][1])<2:
-    lines=other
-   f.write_text('\n\n'.join(f'{i+1}\n{captions.stamp(a)} --> {captions.stamp(b)}\n{t}' for i,(a,b,t) in enumerate(lines))+'\n',encoding='utf-8-sig')
-  if x.get('astraProof') is True:
-   import astra,studio
-   w.captionStage=dict(text='等待 Astra 校对 · '+str(len(lines))+' 条')
-   astra.proofread(lines,studio.read(w)['shots'])
-   f.write_text('\n\n'.join(f'{i+1}\n{captions.stamp(a)} --> {captions.stamp(b)}\n{t}' for i,(a,b,t) in enumerate(lines))+'\n',encoding='utf-8-sig')
+  if lines and ref.exists() and x.get('proof') and len(lanes)==1 and lanes[0]=='A1':
+   try:
+    w.captionStage=dict(text='参考已有字幕校正专名')
+    def secs(v):
+     h1,m1,v1=v.replace(',','.').split(':');return int(h1)*3600+int(m1)*60+float(v1)
+    other=[[secs(a),secs(b),t] for a,b,t in re.findall(r'([\d:,]+) --> ([\d:,]+)\n([^\n]+)',ref.read_text(encoding='utf-8-sig'))]
+    for r in lines:
+     t=''.join(t for a,b,t in other if a<r[1] and b>r[0])
+     t=re.sub(r'\W','',t);m=difflib.SequenceMatcher(None,r[2],t,autojunk=False).get_matching_blocks()[:-1]
+     if m and sum(k.size for k in m)>.65*len(r[2]):
+      alt=t[m[0].b:m[-1].b+m[-1].size]
+      if abs(len(alt)-len(r[2]))<=1 and len(alt)>=len(r[2]) and cs.valid(dict(spoken=r[2],reference=[t],terms=[]),alt):r[2]=alt
+   except (ValueError,OSError,IndexError):notes.append('已有字幕不可用，保留识别结果')
+  if lines and x.get('astraProof') is True:
+   import astra,voice_desk,visual_memory
+   w.captionStage=dict(text='Agent 按脚本和上下文校对 · '+str(len(lines))+' 条')
+   try:
+    astra.select('low')
+    changed,unchanged=astra.proofread(lines,session['shots'],voice_desk.lexicon(session),visual_memory.profile(w).get('name',''))
+    notes.append('Agent 更新 '+str(changed)+' 组')
+    if unchanged:notes.append('未确认保留原文 '+str(unchanged)+' 条')
+   except InterruptedError:raise
+   except Exception:notes.append('校对不可用，已保留本地识别')
+  w.captionStage=dict(text='按音频词边界和当前剪点对齐字幕')
+  lines=cs.combine(cs.reflow(lines,words,tracks),fixed)
+  original_lines=lines
+  lines=cs.finish_cues(lines)
+  check(lines,'未识别到可用对白')
+  f.write_text('\n\n'.join(f'{i+1}\n{captions.stamp(a)} --> {captions.stamp(b)}\n{t}' for i,(a,b,t) in enumerate(lines))+'\n',encoding='utf-8-sig')
   miss=0
   if x.get('semantic') or x.get('language'):
    import story_tools
-   lines,miss=story_tools.subtitles(lines,x.get('language',''),x.get('semantic'),lambda t:setattr(w,'captionStage',dict(text=t)),json.loads(job.with_suffix('.words.json').read_text('utf8')))
+   lines,miss=story_tools.subtitles(original_lines,x.get('language',''),x.get('semantic'),lambda t:setattr(w,'captionStage',dict(text=t)),words)
+   lines=cs.finish_cues(lines)
+   check(lines,'未生成可显示的字幕')
    f=f.with_name(f.stem+'-排版.srt')
    f.write_text('\n\n'.join(f'{i+1}\n{captions.stamp(a)} --> {captions.stamp(b)}\n{t}' for i,(a,b,t) in enumerate(lines))+'\n',encoding='utf-8-sig')
   w.captionStage=dict(text='导入 Premiere · '+str(len(lines))+' 条字幕')
   msg=put(w,h,[('S',0,0,f)],data)
   table(folder,[[str(i+1),a,b,t] for i,(a,b,t) in enumerate(lines)],'请校对字幕专名、数字、断句及时间码。文件 '+f.name)
-  return dict(message=msg+' · '+str(len(lines))+' 条字幕 · '+str(f)+(f' · {miss} 条处理失败，保留原文' if miss else ''))
+  return dict(message=msg+' · '+' · '.join(notes)+' · '+str(len(lines))+' 条字幕 · '+str(f)+(f' · {miss} 条处理失败，保留原文' if miss else ''))
  raise ValueError('请使用动画制作或字幕花字的生成预览功能')
 
 def native(w,h,data,tracks):

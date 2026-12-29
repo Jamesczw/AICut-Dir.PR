@@ -87,7 +87,7 @@ def safe(d,label,func,default):
   note(d,label+' · '+str(exc)[:100])
   return default
 
-def listen(w,d,media,scout,cfg,notify):
+def listen(w,d,media,scout,cfg,notify,warm=None):
  # One bounded ASR pass. No rediscovery when a model or a clip fails.
  scenes=cfg['proposal']['scenes']
  candidates=dict.fromkeys(scout.get('dialogue',[])+scout.get('listen',[]))
@@ -99,9 +99,18 @@ def listen(w,d,media,scout,cfg,notify):
     if sum(v['secs'] for v in picked.values())+m['secs']<=1800:picked[k]=m
  df.save(d,'speech',{})
  if picked:
-  notify('一次定位视频原声和候选配音 · '+str(len(picked))+' 条')
-  df.save(d,'listen',dict(items=picked,tools=str(w.tools),partial=True))
+  notify('复用本地转写，定位原声与配音 · '+str(len(picked))+' 条')
+  df.save(d,'listen',dict(items=picked,tools=str(w.tools),partial=True,quick=cfg.get('mode')=='quick',cache=str(w.d/'studio'/'dialogue-cache-v1')))
   def transcribe():
+   if warm is not None and warm.poll() is None:
+    warm.stdin.write((json.dumps(str((d/'listen.json').resolve()))+'\n').encode('ascii'));warm.stdin.flush()
+    stop=budget.cancel_event.get()
+    for _ in range(160):
+     if stop and stop.is_set():raise InterruptedError()
+     try:
+      check(warm.wait(.5)==0,'请检查 Vosk 中文完整版');return
+     except subprocess.TimeoutExpired:pass
+    raise ValueError('已达到快速识别时限')
    result=df.local_job([df.sys.executable,'-B',df.__file__,str(d/'listen.json')],cwd=w.tools/'speech',
                       timeout=80 if cfg.get('mode')=='quick' else 300,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
    check(result.returncode==0,'检查本机中文语音识别组件')

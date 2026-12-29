@@ -61,6 +61,18 @@ function motionForm(box,title,shot){
  wipe:['图形转场','斜切色带扫过全屏，最后离开画面。'],
  ambient:['氛围动效与背景','蓝紫光晕缓慢流动，中央留白。'],
  custom:['自由创意','用同心圆、线条与光点构成信号扩散效果，节奏由缓到快。']}
+ const cine={
+ '隧道穿越':['电影空间穿越','以展馆入口为消失点，沿轴推进，冲出后减速。'],
+ '空间标注':['空间 AR 标注','在产品右肩标出关键参数，细线展开，停留读数。'],
+ '扫描网格':['科技扫描与透视网格','冰青扫描线从上向下扫过产品，地面网格向远方收束。'],
+ '液态金属':['液态金属文字与 Logo','银色金属珠汇聚成品牌标志，末尾保留完整轮廓。'],
+ '粒子重组':['粒子汇聚与消散','产品轮廓由金色微粒汇聚，反向播放则消散。'],
+ '镜面折射':['镜面反射转场','从左至右分段翻转，镜面高光掠过标志。'],
+ '透视景深':['空间景深与视差','背景由远到近分层，主体轻推，前景柔焦。'],
+ '水墨显影':['水墨描绘与揭示','米白底墨色笔触，自左向右揭示文字。'],
+ '折纸展开':['折纸文字动画','折痕逐段展开，阴影跟随折面变化。'],
+ '能量光环':['动态光影与能量特效','电蓝光弧环绕主体，光环缓慢旋转。']}
+ if(!title)Object.assign(options,cine)
  const type=menu(title?'花字方案':'预设动效动画方案',options)
  hint(title?'花字文案':'画面文字或数据（选填）')
  const copy=title?$('titleCopy'):add(form,'textarea');form.appendChild(copy)
@@ -83,8 +95,8 @@ function motionForm(box,title,shot){
  function examples(){
   let [,sample,data]=options[type.value]
   copy.placeholder=title?'输入要呈现的文字，或选择分镜文案制作花字。':data||'可留空，无需文字时直接描述动画'
-  style.placeholder='例如，'+sample+(title?' 可指定主标题、副标题和提示小字的分层方式。':' 如选择带背景动画，请输入背景需求，留空则由 AI 根据创意或参考上传的素材自动设计背景。')
-  example.textContent='示例 · '+sample
+  style.placeholder='例如，'+sample+(title?' 可指定主标题、副标题和提示小字的分层方式。':' 如选择带背景动画，请输入背景需求。')
+  example.textContent='示例 · '+sample+(cine[type.value]?'　Remotion 可编辑预设，支持图片或文字。转场为独立图层，标注锚点可调，不自动跟踪。':'')
   sub.hidden=title||type.value==='lower'||['gather','disperse'].includes(type.value)
  }
  type.onchange=()=>{examples();reset()};examples()
@@ -130,6 +142,7 @@ function motionForm(box,title,shot){
  function reset(){saved=null;actions.hidden=true;render.hidden=false;preview.pause();preview.hidden=true;info.textContent=''}
  for(let e of [copy,sub,style,sec])e.addEventListener('input',reset)
  const useRemotion=title?null:crCheck(form,'Remotion 带背景标题卡（仅画面文字和副标题，使用品牌配色）',false)
+ if(useRemotion)type.addEventListener('change',()=>{useRemotion.parentNode.hidden=!!cine[type.value];if(cine[type.value])useRemotion.checked=false})
  if(useRemotion)useRemotion.onchange=()=>{if(useRemotion.checked)modes[1].checked=true;reset()}
  const payload=()=>({remotion:!!useRemotion?.checked,version:s.version,op:'render',sync:!!sync?.checked,title,kind:type.value,copy:copy.value.trim(),style:style.value.trim(),sub:sub.hidden?'':sub.value.trim(),ref:files[0].key,asset:files[1]?.key||'',opaque:!!modes[1]?.checked,frames:title?Math.floor(+sec.value*fps()+.0001):cutFrames(sec.value)})
  function execute(placing){
@@ -146,6 +159,17 @@ function motionForm(box,title,shot){
     }
     await studioFlush()
     const x=payload()
+    if(!title&&cine[x.kind]){
+     if(!(x.frames>=5&&x.frames<=Math.floor(fps()*15)))throw Error('动画时长须在 5 帧至 15 秒之间')
+     if(x.style||files[0].input.files[0]){if(!await studioConfirm('发送创意、画面文字、品牌风格及已选参考和设计素材缩略图给 Agent，按轻度推理设计预设参数。继续？'))return}
+     for(const [i,o] of files.entries()){
+      const f=o.input.files[0]
+      if(f&&!o.key)o.key=(await api('/motion-ref',f,{'X-Name':encodeURIComponent(f.name),'X-Motion-Role':i?'asset':'reference'})).key
+     }
+     info.textContent='正在创建可编辑动画并打开 Studio…'
+     await window.openEditable('new',{cine:x.kind,text:x.copy,sub:x.sub,seconds:x.frames/fps(),style:x.style,opaque:x.opaque,ref:files[0].key,asset:files[1]?.key})
+     info.textContent='已打开实时预览 · 确认渲染后可采用到空轨';return
+    }
     if(x.remotion){await window.openEditable('new',{text:x.copy,sub:x.sub,seconds:x.frames/fps()});info.textContent='已打开代码视频源工程，请在上方确认渲染。';return}
     if(title&&!x.copy)throw Error('请填写花字文案')
     if(['gather','disperse'].includes(x.kind)&&Array.from(x.copy).length>20)throw Error('粒子文字最多 20 字')

@@ -73,7 +73,7 @@ function editablePanel(top,bar){
  button(second,'刷新列表',()=>list(active))
  button(second,'确认渲染成品',async()=>{
   if(!active)throw Error('请先选择并预览源工程')
-  if(!await studioConfirm('已在 Studio 核对预览并保存参数？将导出新版 MP4，不自动写入序列。'))return
+  if(!await studioConfirm('已在 Studio 核对预览并保存参数？将导出新版成品（透明 MOV 或带背景 MP4），不自动写入序列。'))return
   info.textContent='正在渲染，请稍候…'
   const t=Date.now(),timer=setInterval(()=>info.textContent='正在渲染 · '+Math.floor((Date.now()-t)/1000)+' 秒',1000)
   try{const r=await call('export',{confirm:true});await list(r.key);info.textContent='已导出 · '+r.path}finally{clearInterval(timer)}

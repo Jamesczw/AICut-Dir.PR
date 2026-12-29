@@ -45,7 +45,16 @@ def probe(w,f,level):
  sheets=[grid(frames,ids[i:i+16]) for i in range(0,len(ids),16)]
  around=[v for i in sorted(cuts[1:-1],key=lambda c:diff[c-1],reverse=True)[:{'low':1,'medium':3,'high':5}[level]] for v in (i-1,i,i+1)]
  if around:sheets.append(grid(frames,around))
- return dict(level=level,seconds=seconds,cuts=[round(i/10,1) for i in cuts[:-1]]+[seconds],beats=beats(w,f,seconds)),sheets
+ # Reuse the sampled frames. Estimates describe visual change, not object tracking.
+ pulses=[]
+ for a,b in spans[:48]:
+  if b-a<4:continue
+  energy=diff[a:b-1]
+  peak=int(energy.argmax())
+  if energy[peak]<2:continue
+  curve=[round(float(g.mean()),1) for g in np.array_split(energy,min(len(energy),5))]
+  pulses.append(dict(start=a/10,end=min(seconds,b/10),peak=(a+peak+1)/10,change=curve))
+ return dict(motionBeats=pulses,level=level,seconds=seconds,cuts=[round(i/10,1) for i in cuts[:-1]]+[seconds],beats=beats(w,f,seconds)),sheets
 def handle(w,h,n):
  import hashlib,json
  check(w.target and 0<n<=512*1024**2,'请选择 512 MB 以内的文件')
@@ -68,7 +77,7 @@ def handle(w,h,n):
   assets=[z for z in h.headers.get('X-Assets','').split(',') if z]
   check(len(assets)<=6 and all(re.fullmatch(r'[a-f0-9]{64}\.[a-z0-9]+',z) and (root/z).is_file() for z in assets),'请重新选择最多6个替换素材')
   script=[astra.brief(c) for c in studio.read(w)['shots']][:100]
-  key=hashlib.sha256(json.dumps([digest.hexdigest(),req,level,assets,script],ensure_ascii=False).encode()).hexdigest()
+  key=hashlib.sha256(json.dumps(['motion-v2',digest.hexdigest(),req,level,assets,script],ensure_ascii=False).encode()).hexdigest()
   cache=root/(key+'.json')
   if cache.exists():out=json.loads(cache.read_text('utf8'));out['cached']=True
   else:
@@ -77,7 +86,7 @@ def handle(w,h,n):
    paths=[]
    for i,img in enumerate(sheets+[motion.thumb(w,root/z) for z in assets]):
     path=f.with_name(str(i)+'.jpg');img.save(path,quality=90);paths.append(path)
-   task='根据时间码联系表分析参考片。末尾 assetCount 张为替换素材。仅参考用户要求的维度。strategy 450字内分列采用、保留、替换、冲突调整。脚本优先，默认保留现有内容、人物、台词顺序和真实音长。仅参考节奏时不迁移内容。shots 写带时间的镜头说明，未观察的不编造。若无脚本，story 按要求重构原创分镜，区分人物动作、台词与无声展示，不虚构商品功效。已有脚本则story为空。'
+   task='根据时间码联系表分析参考片。motionBeats 是各段帧差峰值秒及分段强弱，光照变化也会造成峰值，不可据此断定动作。末尾 assetCount 张为替换素材。仅参考用户要求的维度。strategy 450字内分列采用、保留、替换、冲突调整。脚本优先，默认保留现有内容、人物、台词顺序和真实音长。仅参考节奏时不迁移内容。shots 写带时间的镜头说明。仅在要求分析动效或运镜时，按起势、加速、转折、落点和停留记录时间、位移方向、相对尺度与缓动，给出可编辑关键帧建议，未观察的不编造。若无脚本，story 按要求重构原创分镜，区分人物动作、台词与无声展示，不虚构商品功效。已有脚本则story为空。'
    plan=astra.decide(task,[dict(meta,request=req,assetCount=len(assets),script=script,beats=meta['beats'][:100])],dict(strategy='string',shots='string',story=df.array(picture='string',line='string',seconds='number')),paths)[0]
    durations=[round(b-a,3) for a,b in zip(meta['cuts'],meta['cuts'][1:])]
    rhythm='仅参考节奏，保留脚本顺序、人物和实际声音。等分阶段镜长中位秒数 '+str([round(float(np.median(g)),2) for g in np.array_split(durations,min(8,len(durations)))])+'。按内容映射，不按比例拉伸。'

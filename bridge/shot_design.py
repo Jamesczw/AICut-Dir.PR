@@ -12,7 +12,10 @@ def board(c,prev=None,nxt=None):
  title=c.get('title','')
  mode,_,shape=vm.classify(desc+' '+title)
  light=next((v for pat,v in [('科技|未来','冷调轮廓光'),('展馆|会议|现场','保留真实现场光'),('夜|黄昏','保留暗部层次'),('商品|产品','侧光表现材质')] if re.search(pat,desc)),'承接现场色温')
- return {'主体与空间':who+' · '+desc[:88],'构图与光影':' · '.join(filter(None,[c.get('scale'),shape,light])),'起始':parts[0][:64] if parts else '保留动作准备','结束':parts[-1][:64] if len(parts)>1 else '保留动作落点与反应','衔接':(c.get('transition') or c.get('move') or c.get('camera') or '顺动作方向')[:58]+(' → '+(nxt.get('desc') or nxt.get('picture') or '')[:38] if nxt else ' · 片尾留读'),'制作方式':c.get('production') or mode}
+ cue=c.get('move') or c.get('camera') or ''
+ if not cue:
+  cue=next((v for k,v in [(r'穿越|进入|进门','沿入口消失点推进，越过遮挡后缓停'),(r'展示|产品|细节','由主体推至细节，读数时停稳'),(r'走|跑|转身','跟随动作，保持画面行进方向'),(r'问|答|对话','保持视线轴，反应处切换景别')] if re.search(k,desc)),'稳定构图，动作落点留读')
+ return {'运镜建议':cue,'主体与空间':who+' · '+desc[:88],'构图与光影':' · '.join(filter(None,[c.get('scale'),shape,light])),'起始':parts[0][:64] if parts else '保留动作准备','结束':parts[-1][:64] if len(parts)>1 else '保留动作落点与反应','衔接':(c.get('transition') or c.get('move') or c.get('camera') or '顺动作方向')[:58]+(' → '+(nxt.get('desc') or nxt.get('picture') or '')[:38] if nxt else ' · 片尾留读'),'制作方式':c.get('production') or mode}
 
 def design(s,i):
  shots=s['shots'];c=shots[i];b=board(c,nxt=shots[i+1] if i+1<len(shots) else None)
@@ -74,12 +77,16 @@ def advise(w,s,x):
   if 0<=j<len(tracks):
    r=tracks[j];st,en=direct.frames(r)
    try:
-    img=df.frame(w,r[6],direct.source_in(w,r)+(max(0,en-st-1) if j<pos else 0)/fps())
-    if img:sheets.append((label,[img]*5))
+    if (j<pos and en!=a) or (j>pos and st!=b):continue
+    span=min(en-st-1,max(1,round(.32*fps())))
+    lo=en-st-1-span if j<pos else 0
+    pts=[lo+round(span*k/4) for k in range(5)]
+    series={k:df.frame(w,r[6],direct.source_in(w,r)+k/fps()) for k in set(pts)}
+    if all(series.values()):sheets.append((label,[series[k] for k in pts]))
    except (OSError,ValueError):pass
  with tempfile.TemporaryDirectory() as tmp:
   files=df.sheet(Path(tmp),'trim',sheets,1)
-  ans=astra.decide('只建议当前V1镜头。图中V0为原片，prev尾帧、next首帧供衔接。samples为源帧。优先在原片微调，必要才换候选。返回零基index和整数源入帧offset，不超过maxIn。无可靠方案返回index=-1。仅有静帧不能断言口型准确。reason简述证据与局限。',[dict(requirement=x.get('note','')[:600],board=design(s,i),line=c.get('line'),priorCorrections=vm.hints(w,c),fps=fps(),start=a,end=b,sourceIn=offset,choices=[{k:v for k,v in o.items() if k!='key'} for o in choices])],dict(index='integer',offset='integer',reason='string'),files)[0]
+  ans=astra.decide('只建议当前V1镜头，严格保留邻镜及原有时长。优先相同运动矢量、动作相位或主体轮廓衔接，无证据不强加转场。图中V0为原片，prev末段、next开头各约0.32秒的五帧序列按时间排列供衔接。samples为源帧。优先在原片微调，必要才换候选。返回零基index和整数源入帧offset，不超过maxIn。无可靠方案返回index=-1。仅有静帧不能断言口型准确。reason简述证据与局限。',[dict(requirement=x.get('note','')[:600],board=design(s,i),line=c.get('line'),priorCorrections=vm.hints(w,c),fps=fps(),start=a,end=b,sourceIn=offset,choices=[{k:v for k,v in o.items() if k!='key'} for o in choices])],dict(index='integer',offset='integer',reason='string'),files)[0]
  hh,dd=direct.current(w)
  check(timeline.signature(h,data)==timeline.signature(hh,dd),'分析期间序列已修改，建议已丢弃，请刷新')
  idx=ans['index'];off=ans['offset']

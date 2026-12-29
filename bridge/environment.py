@@ -68,7 +68,7 @@ def audit(tools):
  rows={'Python '+sys.version.split()[0]:Path(sys.executable).is_file() and sys.version_info>=(3,11),
  'Premiere 绑定':pr.exists() and Path(pr.read_text('utf-8-sig').strip()).is_file(),
  'Node.js':node(base).is_file(),'Edge':edge,'FFmpeg':bool(shutil.which('ffmpeg') or list((tools/'imageio_ffmpeg/binaries').glob('ffmpeg*.exe'))),
- 'Vosk 中文识别':(tools/'speech/vosk-model-small-cn-0.22/am/final.mdl').is_file() and (tools/'speech/vosk').is_dir(),
+ 'Vosk 中文完整版 0.22':all((tools/'speech/vosk-model-cn-0.22'/f).is_file() for f in ['am/final.mdl','conf/model.conf','graph/HCLG.fst']) and (tools/'speech/vosk').is_dir(),
  'Qwen3-TTS 1.7B Base':voiceclone.ready(SimpleNamespace(tools=tools)),
  'HyperFrames':all((base/'node_modules'/f).exists() for f in ('hyperframes/dist/hyperframe.runtime.iife.js','playwright-core/package.json','gsap/dist/gsap.min.js')),
  'Three.js':(tools/'particles/node_modules/three/build/three.module.min.js').is_file()}

@@ -119,6 +119,8 @@ def place(w,h,data,r,a,b,manual=False):
  studio.encode(w,'-i',f,'-af',af,'-ar',48000,'-ac',1,'-c:a','pcm_s16le',out)
  with wave.open(str(out)) as wav:check(wav.getnframes()==samples(a,b),'长度不符，保留原声')
  direct.put(w,h,[('A1',a,b,out)],data)
+ import caption_sources
+ caption_sources.remember(w,out,r.get('text',''))
  r.update(applied=r['stamp'],placed=str(out),start=a,end=b,status='已替换' if occupied else '已铺排',pending=False)
 
 def remember(s,k,r):

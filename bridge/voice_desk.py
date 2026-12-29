@@ -85,6 +85,8 @@ def free_voice(w,s,x):
     output.setparams(source.getparams())
     output.writeframes(source.readframes(count)+bytes((length-count)*source.getnchannels()*source.getsampwidth()))
   take=dict(path=str(dest),text=text,pending=True,message='自由配音已生成，尚未铺排')
+  import caption_sources
+  caption_sources.remember(w,dest,text)
   s['freeTake']=take
   studio.save(w,s)
   if voice_pool.stopped():return '已中止，音频已保留'

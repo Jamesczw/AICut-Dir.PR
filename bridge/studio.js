@@ -28,7 +28,7 @@ let samplePending=false
 let astraAllowed=false
 async function authorizeAstra(level='low'){
  if(level!=='low'&&!await studioConfirm('本次使用 Agent · '+levels[level]+'，可能消耗更多额度和时间。继续？'))throw Error('已取消')
- if(!astraAllowed)astraAllowed=await studioConfirm('本次面板会话中，AI 操作将通过当前 Agent 调用已连接的模型（默认轻度，其他强度另行确认），消耗模型额度。按操作发送分镜文本、字幕转写、生成要求、候选与剪辑缩略图、音频文件名、声学特征及时间信息。完整视频和音频留在本机。是否允许？')
+ if(!astraAllowed)astraAllowed=await studioConfirm('本次面板会话中，AI 操作将通过当前 Agent 调用已连接的模型（默认轻度，其他强度另行确认），消耗模型额度。按操作发送分镜文本、字幕转写、相关术语、生成要求、候选与剪辑缩略图、音频文件名、声学特征及时间信息。完整视频和音频留在本机。是否允许？')
  if(!astraAllowed)throw Error('未启用 Agent，已取消本次操作')
 }
 async function studioCall(op,extra={},file=null){

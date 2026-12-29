@@ -73,11 +73,11 @@ body>main>section{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-
 <div id="finishMsg" role="status" aria-live="polite" style="white-space:pre-wrap;line-height:1.6;margin-top:12px"></div></div>
 
 <div id="stageForm" hidden></div><div id="prPick">在 Premiere 时间轴单击一个素材</div><div id="capZone" hidden>
-<article><b>语音识别 · A1 原声</b><p>生成 SRT 并在当前序列建立字幕轨。再次识别会增加字幕轨。</p>
+<article><b>智能字幕 · Vosk 中文完整版</b><p>识别 A1 原声，自动查找各轨配音。Agent 校对文字后按实际音频时间码导入。完整配音优先使用原文，剪短后重新识别。其他轨道的音乐和音效不参与。默认去除字幕行末标点，保留句中标点。再次识别会增加字幕轨。</p>
 <label><input type="checkbox" id="proof" checked> 参考已有字幕校正专名</label>
 <label><input type="checkbox" id="sentenceBreak"> Agent 语义断行</label>
 <label>双语字幕 <select id="translateTo"><option value="">仅原文</option><option>英语</option><option>日语</option><option>韩语</option><option>西班牙语</option><option>法语</option></select></label>
-<label><input type="checkbox" id="astraProof"> Agent 轻度校对专名与同音字</label><div class="row" style="flex-wrap:wrap"><button id="recognize" class="primary">自动识别并导入 SRT</button>
+<label><input type="checkbox" id="astraProof" checked> Agent 智能校对 · 错别字、专名与上下文</label><div class="row" style="flex-wrap:wrap"><button id="recognize" class="primary">自动识别并导入 SRT</button>
 <div id="captionStatus" hidden style="flex:1 1 156px;min-width:0;overflow-wrap:anywhere"><small id="captionStep" role="status"></small><progress id="captionBar" aria-label="字幕识别进度" style="width:100%;height:9px;accent-color:#83e8cb"></progress></div></div></article>
 <article><b>AI 花字制作 · 透明 MOV</b>
 <textarea id="titleCopy" rows="2" maxlength="200" placeholder="输入要呈现的文字，或选择分镜文案制作花字。"></textarea>
@@ -304,9 +304,16 @@ $('recognize').onclick=()=>run(async()=>{
  button.disabled=true;box.hidden=false;bar.hidden=false;bar.removeAttribute('value');draw()
  try{
   await saveFields()
-  if($('astraProof').checked||$('sentenceBreak').checked||$('translateTo').value)await authorizeAstra('low')
-  start=Date.now();stage='读取 A1 原声';draw()
-  text('capMsg','正在识别 A1，请勿切换序列…')
+  if(window.captionPaused){$('astraProof').checked=$('sentenceBreak').checked=false;$('translateTo').value=''}
+  if($('astraProof').checked||$('sentenceBreak').checked||$('translateTo').value){
+   try{await authorizeAstra('low')}
+   catch(e){
+    if(!await studioConfirm('未启用 Agent。仅使用本地识别与配音原文生成并导入字幕？'))return
+    $('astraProof').checked=$('sentenceBreak').checked=false;$('translateTo').value=''
+   }
+  }
+  start=Date.now();stage='读取播放序列、音轨与剪点';draw()
+  text('capMsg','正在匹配配音原文与识别对白，请勿切换序列…')
   timer=setInterval(async()=>{
    draw()
    if(busy||done||origin!==scope)return
@@ -482,7 +489,7 @@ if(embedded){
  const paidLabels=new Set(['开始导演剪辑','按需 AI 复核一次','按意见返修画面','从断点续作','AI 检索并自动铺排','Agent 生成图片','Agent 生成视频','Agent 生成音频','开始 AI 剪辑','按时长调整','预览智能剪辑方案','AI 生成','生成预览','重新生成','自动选配到当前序列','情绪曲线配乐','Agent 生成候选','确定终稿并AI学习','更换脚本','＋ 上传脚本'])
  function guard(){
   for(const b of document.querySelectorAll('button')){
-   const off=!!last?.paused&&(paidLabels.has(b.textContent.trim())||['genFx','genMusic','generateSound'].includes(b.id)||(b.id==='recognize'&&$('astraProof').checked)||(b.textContent==='分析当前序列口播'&&b.closest('article')?.querySelector('input[type=checkbox]')?.checked))
+   const off=!!last?.paused&&(paidLabels.has(b.textContent.trim())||['genFx','genMusic','generateSound'].includes(b.id)||(b.textContent==='分析当前序列口播'&&b.closest('article')?.querySelector('input[type=checkbox]')?.checked))
    if(off&&!b.hasAttribute('data-quota')){
     b.dataset.quota=b.title;b.title='请在额度管理中重新开启 Agent';b.setAttribute('aria-disabled','true');b.setAttribute('inert','')
    }else if(!off&&b.hasAttribute('data-quota')){
@@ -496,7 +503,7 @@ if(embedded){
  document.addEventListener('click',e=>{if(e.target.closest?.('button[data-quota]')){e.preventDefault();e.stopImmediatePropagation()}},true)
  function paint(q){
   if(last&&last.day!==q.day){shade.style.display='none';shown=''}
-  last=q
+  last=q;window.captionPaused=!!q.paused
   guard()
   const round=+(q.total-q.base).toFixed(4)
   const estimate=q.total?q.total+'%':q.calls||q.account!=null?'暂无可见增量':'暂无调用'

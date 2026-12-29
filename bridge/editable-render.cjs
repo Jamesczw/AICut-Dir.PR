@@ -5,7 +5,9 @@ async function run(){
  const out=process.cwd()
  process.chdir(process.argv[3])
  const composition=await selectComposition({serveUrl,id:'Film'})
- await renderMedia({composition,serveUrl,outputLocation:path.join(out,'movie.mp4'),codec:'h264',concurrency:2})
+ const alpha=JSON.parse(fs.readFileSync(path.join(out,'params.json'),'utf8').replace(/^\uFEFF/, '')).透明通道===true
+ const format=alpha?{codec:'prores',proResProfile:'4444',pixelFormat:'yuva444p10le',imageFormat:'png'}:{codec:'h264'}
+ await renderMedia({composition,serveUrl,outputLocation:path.join(out,alpha?'movie.mov':'movie.mp4'),...format,concurrency:2})
  fs.writeFileSync(path.join(out,'frames.json'),JSON.stringify({frames:composition.durationInFrames,fps:composition.fps}))
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

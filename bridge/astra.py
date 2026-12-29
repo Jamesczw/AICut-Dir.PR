@@ -322,10 +322,20 @@ def music(x,c):
  task+='按需求优先，风格提示仅供参考。title 写简短中文名。events 返回1至96个六元数字数组 [开始,长度,音色,起始MIDI音高,结束MIDI音高,响度]。音色0柔和持续音、1拨弦、2钟琴、3底鼓、4噪声扫频、5镲。音高20–108，响度0.01–1。'
  return single(task,dict(cue=c['title'],duration=x['duration'],request=str(x.get('prompt',''))[:450],style=x.get('preset')),title='string',bpm='number',beats='number',events={'type':'array','items':{'type':'array','items':{'type':'number'}}})
 
-def proofread(lines,shots):
- hints=[dict(line=c.get('line','')[:180],voice=c.get('voice','')[:180]) for c in shots]
- rows=[dict(spoken=t,reference=hints[max(0,int(i*len(hints)/len(lines))-1):int(i*len(hints)/len(lines))+2]) for i,(_,_,t) in enumerate(lines)]
- result=chunks('仅校正中文语音转写中有分镜原文依据的同音错字、专名，保留口语和数字含义，禁止增删句子。无把握原样输出。',rows,dict(text='string'),36)
- for line,item in zip(lines,result):
-  text=item['text'].strip()
-  if text and '\\n' not in text and abs(len(text)-len(line[2]))<=2 and __import__('difflib').SequenceMatcher(None,text,line[2]).ratio()>=.65:line[2]=text
+def proofread(lines,shots,lex=None,brand=''):
+ import caption_sources as cs
+ rows=cs.refs(lines,shots,lex or {},brand)
+ changed=miss=0
+ for j in range(0,len(rows),32):
+  batch=rows[j:j+32]
+  try:
+   result=decide('逐条校对中文口语转写 spoken 的错别字、同音词、行业专名和英文缩写。结合相邻句和脚本中读音接近的词纠错，理解自然语义，按停顿添加中文标点。脚本仅帮助辨音，实际口述优先，保留口语、数字、单位、正负与否定，不能改写、跨行搬词或补写未说内容。不确定处保留原字。',batch,dict(text='string'))
+   check(len(result)==len(batch),'校对条数不一致')
+  except InterruptedError:raise
+  except Exception:
+   miss+=len(rows)-j;break
+  for i,(row,item) in enumerate(zip(batch,result),j):
+   text=item.get('text') if isinstance(item,dict) else ''
+   if not isinstance(text,str) or not cs.valid(row,text.strip()):miss+=1;continue
+   if text.strip()!=lines[i][2]:lines[i][2]=text.strip();changed+=1
+ return changed,miss

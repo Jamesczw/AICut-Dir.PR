@@ -18,7 +18,35 @@ def output(p):
  d=HOME/'exports'/p.parent.name/p.name
  check(d.resolve()==d,'导出目录异常')
  return d
-def create(scope,params,width,height,speed):
+CINE=['隧道穿越','空间标注','扫描网格','液态金属','粒子重组','镜面折射','透视景深','水墨显影','折纸展开','能量光环']
+def movie_file(d):
+ return d/('movie.mov' if (d/'movie.mov').is_file() else 'movie.mp4')
+def cinema_params(w,x,params):
+ import motion,visual_memory,astra,base64
+ kind=x['cine'];check(kind in CINE and .1<=params['时长秒']<=15,'请核对动画预设和时长')
+ ref=motion.fetch(w,x.get('ref'))[0]
+ image,pixels=motion.fetch(w,x.get('asset'),True)
+ brand=visual_memory.summary(w)
+ opt=dict(镜头=kind,透明通道=x.get('opaque') is not True,有图=bool(pixels),锚点X=34,锚点Y=43,反向=False,主文案=str(x.get('text') or '')[:160])
+ if brand.get('colors'):opt['强调色']=brand['colors'][0]
+ if brand.get('font'):opt['字体']=brand['font'][:64]
+ style=str(x.get('style',''))[:900]
+ if style or ref:
+  with tempfile.TemporaryDirectory() as td:
+   pics=[]
+   for k,img in [('reference',ref),('asset',image)]:
+    if img is not None:
+     path=Path(td)/(k+'.png');img.save(path);pics.append(path)
+   astra.select('low')
+   ans=astra.decide('仅设计选定预设参数。分析参考图或视频4列3行联系表的起势、方向、落点与停留，按创意及品牌选择高对比配色。避免无关霓虹、装饰堆叠。accent ink base是十六进制颜色，speed为0.6至2，x y是锚点百分数，reverse为是否反向，caption仅提取明确要求展示的原文，无则留空。',[dict(scene=kind,request=style,brand=brand,copy=opt['主文案'])],dict(accent='string',ink='string',base='string',speed='number',x='number',y='number',reverse='boolean',caption='string'),pics)[0]
+   for name,key in [('强调色','accent'),('文字色','ink'),('背景色','base')]:
+    if re.fullmatch('#[0-9a-fA-F]{6}',ans[key]):opt[name]=ans[key]
+   opt.update(动画速度=max(.6,min(2,ans['speed'])),锚点X=max(5,min(95,ans['x'])),锚点Y=max(5,min(95,ans['y'])),反向=ans['reverse'])
+   if not opt['主文案'] and ans['caption'] in style:opt['主文案']=ans['caption'][:160]
+ if kind in ('液态金属','粒子重组','镜面折射','水墨显影','折纸展开') and not opt['主文案'] and not pixels:opt['主文案']='标题'
+ params.update(opt)
+ return 'data:image/png;base64,'+base64.b64encode(pixels).decode() if pixels else ''
+def create(scope,params,width,height,speed,asset=''):
  p=folder(scope,uuid.uuid4().hex)
  (p/'public').mkdir(parents=True)
  save(p/'package.json',{'name':'aicut-film','private':True})
@@ -31,6 +59,12 @@ def create(scope,params,width,height,speed):
  scene=scene.replace('p.font||','p.字体||').replace('fontSize:Math.min','fontSize:p.主标题字号||Math.min')
  names=next(line for line in src.splitlines() if line.startswith('const names='))
  (p/'Design.jsx').write_text("import React from 'react'\nimport {AbsoluteFill,useCurrentFrame,useVideoConfig} from 'remotion'\n"+names+'\n'+scene,'utf8')
+ if params.get('镜头') in CINE:
+  v=read(p/'params.json')
+  for k in ['模板','动效','有图','镜头']:v.pop(k,None)
+  save(p/'params.json',v)
+  code=(HERE/'cinema.jsx').read_text('utf8').replace('p.镜头',json.dumps(params['镜头'])).replace('p.有图','Boolean(ASSET)').replace('__IMAGE_DATA__',json.dumps(asset))
+  (p/'Design.jsx').write_text(code,'utf8')
  (p/'index.jsx').write_text((HERE/'editable.jsx').read_text('utf8')+'\n'+src[src.index("if(typeof window!=="):],'utf8')
  (p/'public'/(p.name+'.txt')).write_text(p.name)
  return p
@@ -90,7 +124,7 @@ def preview(p,opener=os.startfile):
  url='http://127.0.0.1:'+str(port)+'/Film'
  opener(url)
  return url
-def export(p):
+def export(p,tools=None):
  sync(p)
  check((p/'.port').exists(),'请先打开实时预览')
  stamp=digest(p)
@@ -99,7 +133,12 @@ def export(p):
  with tempfile.TemporaryDirectory(dir=HOME/'tmp') as tmp, (d/'render.log').open('wb') as log:
   r=sp.run([node(),HERE/'editable-render.cjs',tmp,HOME],cwd=d,env=env(),stdout=log,stderr=log,timeout=3600,creationflags=sp.CREATE_NO_WINDOW)
  check(not r.returncode and (d/'frames.json').exists(),'渲染失败，旧版本保留。请查看 '+str(d/'render.log'))
- movie=d/'movie.mp4'
+ movie=movie_file(d)
+ if movie.suffix=='.mov':
+  import sound
+  from types import SimpleNamespace
+  proxy=sound.ff(SimpleNamespace(project=HOME,tools=tools or HERE.parents[1]/'.director-tools'),'-i',movie,'-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-pix_fmt','yuv420p',d/'movie.mp4')
+  check(not proxy.returncode,'透明成品已保存，预览转码失败')
  save(d/'receipt.json',dict(hash=stamp,size=movie.stat().st_size,mtime=movie.stat().st_mtime_ns))
  return d
 def selected(w,x,data):
@@ -118,7 +157,7 @@ def selected(w,x,data):
    p=folder(w.scope,rec['source'])
    check((p/'Design.jsx').is_file(),'源工程已移走')
    return p,hits[0]
- check(f.name=='movie.mp4' and re.fullmatch('[0-9a-f]{32}',f.parent.name),'此片段没有独立源工程记录')
+ check(f.name in ('movie.mp4','movie.mov') and re.fullmatch('[0-9a-f]{32}',f.parent.name),'此片段没有独立源工程记录')
  p=folder(w.scope,f.parent.parent.name)
  check(f.parent.parent==output(p) and (f.parent/'receipt.json').is_file(),'当前序列没有这条素材的源工程')
  return p,hits[0]
@@ -135,7 +174,8 @@ def execute(w,x):
  h,data=direct.current(w,allow_empty=True)
  if op in ('new','import'):
   params=studio_launch.latest(w) if op=='import' else {'主文案':str(x.get('text') or '新作品')[:160],'副标题':str(x.get('sub',''))[:48],'时长秒':max(.1,min(3600,float(x.get('seconds',4))))}
-  p=create(scope,params,*dims(),fps())
+  asset=cinema_params(w,x,params) if op=='new' and x.get('cine') else ''
+  p=create(scope,params,*dims(),fps(),asset)
  elif op=='selected':p,_=selected(w,x,data)
  else:p=folder(scope,x.get('key',''))
  check((p/'index.jsx').is_file(),'请选择有效源工程')
@@ -146,9 +186,9 @@ def execute(w,x):
   if op=='history':
    versions=[]
    for f in sorted(output(p).glob('*/receipt.json'),key=lambda f:f.stat().st_mtime,reverse=True):
-    movie=f.parent/'movie.mp4'
+    movie=movie_file(f.parent)
     if movie.resolve()!=movie or not movie.is_file():continue
-    versions.append(dict(id=f.parent.name,date=time.strftime('%m-%d %H:%M:%S',time.localtime(f.stat().st_mtime)),url=w.register(movie)['url']))
+    versions.append(dict(id=f.parent.name,date=time.strftime('%m-%d %H:%M:%S',time.localtime(f.stat().st_mtime)),url=w.register(f.parent/'movie.mp4')['url']))
    return dict(result,versions=versions)
   if op in ('new','import','open','selected'):
    result['url']=preview(p)
@@ -160,11 +200,12 @@ def execute(w,x):
    return dict(prompt='请使用 $ai-cut-director 编辑代码视频源工程「'+str(p)+'」。先同步已保存参数，修改 Design.jsx 和 params.json，保留未涉及的细节。完成后打开实时预览，不渲染、不写时间轴。我的要求是：')
   if op=='export':
    check(x.get('confirm') is True,'需要确认渲染')
-   d=export(p)
+   sync(p)
+   d=export(p,w.tools) if read(p/'params.json').get('透明通道') else export(p)
    return dict(result,revision=d.name,url=w.register(d/'movie.mp4')['url'])
   check(op in ('apply','update') and x.get('confirm') is True,'需要确认写入')
   check(re.fullmatch('[a-f0-9]{32}',x['revision']),'版本无效')
-  d=output(p)/x['revision'];f=d/'movie.mp4'
+  d=output(p)/x['revision'];f=movie_file(d)
   sync(p);r=read(d/'receipt.json')
   check(d.resolve()==d and f.resolve()==f and f.stat().st_size==r['size'] and f.stat().st_mtime_ns==r['mtime'],'视频文件已变化，请重新确认渲染')
   info=read(d/'frames.json');n=int(info['frames'])
@@ -202,11 +243,11 @@ if __name__=='__main__':
  if a.action=='preview':print(preview(p))
  if a.action=='export':
   check(a.confirmed,'请在用户确认后追加 --confirmed')
-  movie=export(p)/'movie.mp4'
+  movie=movie_file(export(p))
   print(movie)
   if a.task:
    job=read(a.task);dest=a.task.parent/'output'
    check(job['scope']==a.scope and job['kind']=='video' and job['task']==a.task.parent.name and dest.resolve()==dest and dest.is_dir(),'生成任务不匹配')
    tmp=dest/(movie.parent.name+'.tmp')
    shutil.copyfile(movie,tmp)
-   tmp.rename(dest/('code-'+p.name+'-'+movie.parent.name+'.mp4'))
+   tmp.rename(dest/('code-'+p.name+'-'+movie.parent.name+movie.suffix))

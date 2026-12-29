@@ -43,7 +43,7 @@ function Video(p){
  const edits=React.useSyncExternalStore(listen,()=>draft)
  p={...p,...edits}
  const env=getRemotionEnvironment()
- return <AbsoluteFill style={{background:p.背景色}}>
+ return <AbsoluteFill style={{background:p.透明通道?"transparent":p.背景色}}>
  <AbsoluteFill style={{transform:'translate('+p.水平偏移+'px,'+p.垂直偏移+'px) scale('+p.缩放百分比/100+')'}}><Design {...p}/></AbsoluteFill>
  {env.isStudio&&!env.isRendering&&<Save p={p}/>}</AbsoluteFill>
 }
