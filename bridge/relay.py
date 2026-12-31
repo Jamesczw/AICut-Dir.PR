@@ -20,7 +20,7 @@ workspace=project_chat.workspace
 def launch(folder,shot,kind,w):
  base=folder.parent.parent
  check(base==workspace(w),'回传目录与工程不符')
- prompt=('使用 $ai-cut-director 处理 '+shot+' '+TYPES[kind][0]+'任务。读取「'+str(folder/'task.json')+
+ prompt=('使用 $aidir-cut-studiopr 处理 '+shot+' '+TYPES[kind][0]+'任务。读取「'+str(folder/'task.json')+
          '」，按要求将最终成品以新文件名保存到「'+str(folder/'output')+'」。不要操作时间轴或覆盖旧版本。')
  if kind=='video':prompt+=' 如果使用代码生成，先以任务 scope 创建独立可编辑源工程并打开 Remotion Studio 实时预览，等待我确认后再用 editable.py export --confirmed --task 指定当前 task.json 回传。'
  project_chat.save(base/'latest-task.json',dict(task=str(folder/'task.json'),output=str(folder/'output'),shot=shot,kind=kind,scope=w.scope))

@@ -1,8 +1,10 @@
-# AICut Dir.PR
+# AiDir.Cut studioPR
 
-**AI-Cut-Director** 是一套用于 Windows 和 Adobe Premiere Pro 2025 的中文剪辑工作流，包含剪辑 Skill、Premiere CEP 面板、本地审片服务和 MCP 桥接。适合在 Premiere 中完成初剪、审片和逐镜返修。
+**AiDir.Cut studioPR** 是一套用于 Windows 和 Adobe Premiere Pro 2025 的中文剪辑工作流，包含剪辑 Skill、Premiere CEP 面板、本地审片服务和 MCP 桥接。适合在 Premiere 中完成初剪、审片和逐镜返修。
 
-[下载最新版 Windows 源码与安装脚本](https://github.com/Jamesczw/AICut-Dir.PR/archive/refs/heads/main.zip) · [安装与登录](安装说明.md) · [工作流说明](SKILL.md) · [Premiere 与 MCP](references/premiere.md)
+[下载最新版 Windows 源码与安装脚本](https://github.com/Jamesczw/AiDir.Cut-studioPR/archive/refs/heads/main.zip) · [安装与登录](安装说明.md) · [工作流说明](SKILL.md) · [Premiere 与 MCP](references/premiere.md)
+
+在 Agent 中使用 `$aidir-cut-studiopr`，在 Premiere 中打开「窗口 → 扩展 → AiDir.Cut studioPR」。原 AI-Cut-Director 用户可直接升级，已有工程与本地素材库沿用原位置。历史 Release 保留发布时的名称。
 
 ## v1.10.0 新版工作台与可编辑动效
 
@@ -29,7 +31,7 @@
 
 ## v1.7.0 当前 Agent 接入
 
-请在负责部署的 Agent 中输入「检测这台电脑并部署 AI-Cut-Director，把当前 Agent 接入 Premiere，验证后告诉我可用能力」。[接入与自检说明](references/agents.md)列出参数和适配器协议。
+请在负责部署的 Agent 中输入「检测这台电脑并部署 AiDir.Cut studioPR，把当前 Agent 接入 Premiere，验证后告诉我可用能力」。[接入与自检说明](references/agents.md)列出参数和适配器协议。
 
 | 接入方式 | 功能范围 |
 | --- | --- |
@@ -56,7 +58,7 @@
 
 ## 选择安装模式
 
-把解压目录交给 Agent，要求“检测这台电脑并部署 AI-Cut-Director”。也可以直接双击 `install.cmd`。
+把解压目录交给 Agent，要求“检测这台电脑并部署 AiDir.Cut studioPR”。也可以直接双击 `install.cmd`。
 
 | 模式 | 适用情况 | 操作 |
 | --- | --- | --- |
@@ -69,8 +71,8 @@
 
 ## 从一条新序列开始
 
-1. 准备 Windows 版 Premiere Pro 25.x、CEP 12、Python 3.11+ 和当前 Agent 的本机调用接口。解压发行包，在 `ai-cut-director` 中运行 `install.cmd`，按提示登录。
-2. 在 Premiere 的「窗口 → 扩展」打开 **AI Cut Director**。若未连接，启动本地服务并重连。
+1. 准备 Windows 版 Premiere Pro 25.x、CEP 12、Python 3.11+ 和当前 Agent 的本机调用接口。解压发行包，在包含 `SKILL.md` 的目录中运行 `install.cmd`，按提示登录。
+2. 在 Premiere 的「窗口 → 扩展」打开 **AiDir.Cut studioPR**。若未连接，启动本地服务并重连。
 3. 保存工程并打开目标序列。在「Agent 导演」上传脚本。可先填时长和风格，也可在方案弹窗输入修改要求再点「重新调整方案」。核对片型、剪辑主导、节奏、声音策略、预计时长和写入范围，补填原素材目录。点击「确认开始剪辑」后才检索并自动写入。首次建议使用空序列，已有主轨片段和效果可能被覆盖。
 4. 在 Premiere 监看初剪。可逐镜替换、补充画面、重配单句、添加音乐和字幕。进入人工精修后，本机该工程的导演入口将锁定。
 
@@ -100,7 +102,7 @@
 
 ## 从源码打包
 
-在仓库根目录用 Windows Python 运行 `python -B bridge/setup_director.py --package AICut-Dir.PR-Windows.zip`。打包使用明确的文件清单，不要将本地工作区直接提交到公共仓库。
+在仓库根目录用 Windows Python 运行 `python -B bridge/setup_director.py --package AiDir.Cut-studioPR-Windows.zip`。打包使用明确的文件清单，不要将本地工作区直接提交到公共仓库。
 
 ## v1.4.0 动态轨道
 

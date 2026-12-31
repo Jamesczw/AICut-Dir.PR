@@ -45,7 +45,7 @@ def choose():
  $f.Filter='Agent CLI|codex.exe'
  $f.Title='选择受信任的 Agent CLI（将运行所选文件）'
  if($f.ShowDialog() -eq 'OK' -and [IO.Path]::GetFileName($f.FileName) -eq 'codex.exe'){
- if([Windows.Forms.MessageBox]::Show(('仅在确认来自可信安装时继续。运行 '+$f.FileName+' ?'),'AI Cut Director','YesNo') -eq 'Yes'){$f.FileName}}""",120)
+ if([Windows.Forms.MessageBox]::Show(('仅在确认来自可信安装时继续。运行 '+$f.FileName+' ?'),'AiDir.Cut studioPR','YesNo') -eq 'Yes'){$f.FileName}}""",120)
  if not lines:return False
  p=Path(lines[-1])
  if not valid(p):raise ValueError('请指定受支持的本地 Agent 程序')

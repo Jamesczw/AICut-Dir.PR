@@ -905,7 +905,7 @@ function installDesk(){
  watcher.observe(section,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})
  function layout(on){
   drawer(false);doc.classList.toggle('acDesk',on);settings.hidden=tabs.hidden=!on
-  header.querySelector('strong').textContent=on?'◩　AI CUT DIRECTOR':'◩　AI CUT'
+  header.querySelector('strong').textContent=on?'◩　AiDir.Cut studioPR':'◩　AiDir.Cut'
   menu.hidden=!on;shade.hidden=!on;
   if(!on)find.textContent='新版布局';else find.textContent='找功能'
   try{localStorage.setItem('aicut.layout',on?'desk':'classic')}catch{}

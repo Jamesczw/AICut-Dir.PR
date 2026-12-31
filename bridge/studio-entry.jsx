@@ -7,8 +7,8 @@ const names=['品牌标题','数字增长','人物名条','数据柱图','流程
 const ids=['Card','Counter','LowerThird','Bars','Steps','Product','Chapter','Orbit','Wave','Wipe']
 const catalog=__INDEX__
 const schema=z.object({模板:z.enum(names),主文案:z.string().max(160),副标题:z.string().max(48),强调色:z.string(),背景色:z.string(),文字色:z.string(),时长秒:z.number().min(.5).max(15),宽度:z.number().int().min(240).max(4096),高度:z.number().int().min(240).max(4096),动效:z.enum(['自动','上浮','滑入','弹入','淡入'])})
-const defaults={模板:names[0],主文案:'AI CUT DIRECTOR',副标题:'让每一帧讲好故事',强调色:'#74efc8',背景色:'#102338',文字色:'#ffffff',时长秒:4,宽度:1920,高度:1080,动效:'自动'}
-const samples=['AI CUT DIRECTOR','50000+','林晓','华东 38 → 华南 52 → 华北 75','策划 → 拍摄 → 交付','轻盈设计','第一章','AI CUT','声音设计','']
+const defaults={模板:names[0],主文案:'AiDir.Cut studioPR',副标题:'让每一帧讲好故事',强调色:'#74efc8',背景色:'#102338',文字色:'#ffffff',时长秒:4,宽度:1920,高度:1080,动效:'自动'}
+const samples=['AiDir.Cut studioPR','50000+','林晓','华东 38 → 华南 52 → 华北 75','策划 → 拍摄 → 交付','轻盈设计','第一章','AiDir.Cut','声音设计','']
 const categories={camera:0,data:3,effects:7,interaction:5,opening:6,outro:7,rhythm:8,transition:9,typography:2,'ui-entrance':4}
 function Dock({p}){
  const [status,set]=React.useState(''),[open,toggle]=React.useState(false)
@@ -58,14 +58,14 @@ function Scene(props){
 }
 const metadata=({props:p})=>({width:p.width||p.宽度,height:p.height||p.高度,fps:p.fps||25,durationInFrames:p.frames||Math.round(p.时长秒*25)})
 function Root(){return <>
-<Composition id="Card" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"品牌标题","主文案":"AI CUT DIRECTOR","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
+<Composition id="Card" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"品牌标题","主文案":"AiDir.Cut studioPR","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
 <Composition id="Counter" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"数字增长","主文案":"50000+","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
 <Composition id="LowerThird" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"人物名条","主文案":"林晓","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
 <Composition id="Bars" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"数据柱图","主文案":"华东 38 → 华南 52 → 华北 75","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
 <Composition id="Steps" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"流程节点","主文案":"策划 → 拍摄 → 交付","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
 <Composition id="Product" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"产品卖点","主文案":"轻盈设计","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
 <Composition id="Chapter" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"章节开场","主文案":"第一章","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
-<Composition id="Orbit" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"光环标志","主文案":"AI CUT","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
+<Composition id="Orbit" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"光环标志","主文案":"AiDir.Cut","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
 <Composition id="Wave" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"节拍波形","主文案":"声音设计","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
 <Composition id="Wipe" component={Scene} schema={schema} width={1920} height={1080} fps={25} durationInFrames={100} defaultProps={{"模板":"划屏转场","主文案":"","副标题":"让每一帧讲好故事","强调色":"#74efc8","背景色":"#102338","文字色":"#ffffff","时长秒":4,"宽度":1920,"高度":1080,"动效":"自动"}} calculateMetadata={metadata}/>
 </>}

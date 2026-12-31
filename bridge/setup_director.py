@@ -40,7 +40,7 @@ def ensure_desk():
 
 def package(dest):
  with zipfile.ZipFile(dest,'w',compression=zipfile.ZIP_DEFLATED) as z:
-  for name in FILES:z.write(ROOT/name,'ai-cut-director/'+name)
+  for name in FILES:z.write(ROOT/name,'aidir-cut-studiopr/'+name)
  with zipfile.ZipFile(dest) as z:
   if z.testzip() or len(z.namelist())!=len(FILES):raise RuntimeError('安装包校验未通过')
 
@@ -87,7 +87,7 @@ def install(host):
  if backup.exists():print('旧版备份',backup)
  if not host:return
  if not (work.parent.parent/'.director-tools').exists():print('未发现配套媒体工具。可登录和打开面板，启用检索、渲染、克隆等功能前请按安装说明配置本机依赖。')
- print('请重开 Premiere 后打开「窗口 → 扩展 → AI Cut Director」。升级时若旧版审片服务仍在运行，请先重启服务或电脑。')
+ print('请重开 Premiere 后打开「窗口 → 扩展 → AiDir.Cut studioPR」。升级时若旧版审片服务仍在运行，请先重启服务或电脑。')
 
 if __name__=='__main__':
  try:

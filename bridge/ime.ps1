@@ -5,7 +5,7 @@ Add-Type -AssemblyName System.Drawing
 $data=ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
 [Windows.Forms.Application]::EnableVisualStyles()
 $form=New-Object Windows.Forms.Form
-$form.Text='AI Cut Director · 系统输入'
+$form.Text='AiDir.Cut studioPR · 系统输入'
 $form.StartPosition='CenterScreen'
 $form.Font=New-Object Drawing.Font('Microsoft YaHei UI',11)
 $form.ClientSize=New-Object Drawing.Size(540,280)

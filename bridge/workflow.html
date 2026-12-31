@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Cut Director · 审片工作台</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AiDir.Cut studioPR · 审片工作台</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101318;color:#e8ebf0;font:14px/1.6 "Microsoft YaHei UI",sans-serif;--line:#303641;--mint:#7fe8c4;color-scheme:dark}header,.row,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding:13px 22px;background:#191d24;gap:17px}strong{color:var(--mint);letter-spacing:2px}b{font-size:16px}.end{margin-left:auto}button,select,a{font:inherit;color:inherit;background:#232934;border:1px solid #363e4b;border-radius:7px;padding:6px 13px;cursor:pointer;text-decoration:none;max-width:100%}button:hover,a:hover{background:#333d49}button:disabled{opacity:.42;cursor:default}.primary{background:var(--mint);border-color:transparent;color:#09271e;font-weight:bold}.primary:hover{background:#9bf8d7}.danger{color:#ffb397;border-color:#734c43;background:#312528}small,label{font-size:12px;color:#9daabb}.badge{padding:3px 10px;color:var(--mint);background:#1a3933;font:13px/1.6 Consolas;border-radius:6px}
 main{display:grid;grid-template-columns:208px minmax(0,1fr);max-width:1600px;margin:auto}nav{border-right:1px solid var(--line);background:#151920;min-height:calc(100vh - 66px);padding:23px 13px}nav button{display:flex;align-items:center;gap:11px;width:100%;background:transparent;border:0;text-align:left;padding:13px 11px;margin:4px 0}nav i{font:13px Consolas;color:#8190a5;border:1px solid #3c4554;border-radius:50%;width:24px;height:24px;text-align:center;line-height:22px}nav .passed i{color:var(--mint);border-color:#32695b}nav .now{background:#1e3c38;color:var(--mint)}nav .now i{background:var(--mint);color:#173731}nav small{display:block;padding:0 10px 9px}#stage{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}
@@ -54,13 +54,13 @@ body>main>section{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-
 [data-motion] [hidden]{display:none!important}[data-motion] video{height:auto}[data-motion] textarea{margin:4px 0}[data-motion] .row{flex-wrap:wrap}
 </style>
 <div id="accountGate" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div>
-<div class="brand">◩　AI CUT DIRECTOR</div>
+<div class="brand">◩　AiDir.Cut studioPR</div>
 <h2 id="accountTitle">正在检测本机 Agent 登录…</h2>
 <p id="accountNote" role="status" aria-live="polite">正在连接本机 Agent。</p>
 <div class="row"><button class="primary" id="signIn" hidden>打开登录网页</button><button id="recheckLogin" hidden>重新检测</button><button id="pickCli">手动指定位置</button></div><div id="envNote" style="white-space:pre-wrap;max-height:32vh;overflow:auto"></div>
 <small>请只在官方登录网页输入账号信息。扩展不会收集密码或验证码。</small>
 </div></div>
-<header><strong>◩　AI CUT</strong><b id="headerTitle">载入项目…</b><span id="ver" class="badge"></span><small id="pr" class="end"></small><button id="projectChat" hidden disabled>工程对话 ↗</button><button id="history">审核记录</button><a id="timeline" href="/timeline">多轨时间轴 ↗</a></header>
+<header><strong>◩　AiDir.Cut</strong><b id="headerTitle">载入项目…</b><span id="ver" class="badge"></span><small id="pr" class="end"></small><button id="projectChat" hidden disabled>工程对话 ↗</button><button id="history">审核记录</button><a id="timeline" href="/timeline">多轨时间轴 ↗</a></header>
 <main><nav><small>制作进度</small><div id="steps"></div><div id="stage"><small id="progress"></small><button id="overview">查看本阶段清单 ↗</button></div></nav>
 <section><div class="row" id="head"><b id="heading"></b><small id="status"></small><button id="chatLogin" title="点击重新检测本机 Agent 登录" style="font-size:12px;padding:4px 8px;white-space:nowrap">检测 Agent…</button><button id="sheet" class="end">查看审件</button><button id="linkPr">定位到 Pr</button></div>
 <small id="chatHelp" role="status" style="color:#ffb888" hidden></small><div id="preview"><div id="screen"><div id="early" hidden style="padding:6%;max-height:100%;overflow:auto;white-space:pre-wrap"></div><video id="v" controls playsinline preload="metadata"></video></div><div id="list"></div></div>

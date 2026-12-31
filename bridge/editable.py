@@ -224,7 +224,7 @@ def execute(w,x):
    import project_chat
    import agent_host
    if not agent_host.external() or 'chat' in agent_host.status()['capabilities']:project_chat.open_for(w)
-   return dict(prompt='请使用 $ai-cut-director 编辑代码视频源工程「'+str(p)+'」。先同步已保存参数，修改 Design.jsx 和 params.json，保留未涉及的细节。完成后打开实时预览，不渲染、不写时间轴。我的要求是：')
+   return dict(prompt='请使用 $aidir-cut-studiopr 编辑代码视频源工程「'+str(p)+'」。先同步已保存参数，修改 Design.jsx 和 params.json，保留未涉及的细节。完成后打开实时预览，不渲染、不写时间轴。我的要求是：')
   if op=='export':
    check(x.get('confirm') is True,'需要确认渲染')
    sync(p)

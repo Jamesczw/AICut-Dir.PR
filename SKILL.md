@@ -1,9 +1,9 @@
 ---
-name: ai-cut-director
-description: 用代码生成可编辑视频、打开 Remotion Studio 实时预览、按确认渲染并更新 Premiere 选中片段。安装、更新、检测 Premiere 与 CEP 环境或部署独立剪辑模式。按中文视频脚本分阶段制作、审片与返修，支持 Premiere 终稿复盘、多模态剪辑学习和本机跨工程经验检索。适用于 Agent 单镜图片、视频或音频生成回传 Premiere、同镜版本管理、参考视频拉片与逆向复刻、风格迁移、镜头配方卡、方卡模板、剪辑分镜、旁白计时、本地素材优先选段、按批准清单生成缺失素材、粗剪、视觉包装、混音、字幕、网页审片台、Premiere MCP 接入和工程交接。用户说继续上次审片、通过某版或按镜号局部修改时也使用。仅询问技术、比较工具或单独写文案时不启动制作。
+name: aidir-cut-studiopr
+description: AiDir.Cut studioPR（原 AI-Cut-Director）。用代码生成可编辑视频、打开 Remotion Studio 实时预览、按确认渲染并更新 Premiere 选中片段。安装、更新、检测 Premiere 与 CEP 环境或部署独立剪辑模式。按中文视频脚本分阶段制作、审片与返修，支持 Premiere 终稿复盘、多模态剪辑学习和本机跨工程经验检索。适用于 Agent 单镜图片、视频或音频生成回传 Premiere、同镜版本管理、参考视频拉片与逆向复刻、风格迁移、镜头配方卡、方卡模板、剪辑分镜、旁白计时、本地素材优先选段、按批准清单生成缺失素材、粗剪、视觉包装、混音、字幕、网页审片台、Premiere MCP 接入和工程交接。用户说继续上次审片、通过某版或按镜号局部修改时也使用。仅询问技术、比较工具或单独写文案时不启动制作。
 ---
 
-# AI-Cut-Director
+# AiDir.Cut studioPR
 
 ## 当前 Agent 接入规则
 

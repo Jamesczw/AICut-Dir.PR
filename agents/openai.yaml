@@ -1,4 +1,4 @@
 interface:
-  display_name: "AI-Cut-Director"
+  display_name: "AiDir.Cut studioPR"
   short_description: "从中文脚本到分镜、素材匹配、时间轴和成片，逐阶段确认与局部返修"
-  default_prompt: "用 $ai-cut-director 读取我的视频脚本，先交剪辑分镜表，等我确认。"
+  default_prompt: "用 $aidir-cut-studiopr 读取我的视频脚本，先交剪辑分镜表，等我确认。"

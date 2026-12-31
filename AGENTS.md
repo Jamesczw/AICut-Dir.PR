@@ -1,4 +1,4 @@
-# AICut Dir.PR
+# AiDir.Cut studioPR
 
 ## 当前 Agent 接入规则
 

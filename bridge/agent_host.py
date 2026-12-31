@@ -32,7 +32,14 @@ def configure(name=None,adapter=None,home=None):
 def external():return config['name']!='codex'
 def skill():
  root=config['home'] or (Path.home()/'.claude' if config['name']=='claude' else None) or ((Path(os.environ['LOCALAPPDATA'])/'AIcutDirector') if external() else (os.getenv('CODEX_HOME') or Path.home()/'.codex'))
- return Path(root)/'skills/ai-cut-director'
+ folder=Path(root)/'skills'
+ target=folder/'aidir-cut-studiopr'
+ legacy=folder/'ai-cut-director'
+ # Keep the configured MCP command and runtime path on in-place upgrades.
+ if not target.exists() and (legacy/'bridge/setup_director.py').is_file() and (legacy/'SKILL.md').is_file():
+  header=(legacy/'SKILL.md').read_text(encoding='utf-8-sig').splitlines()[:6]
+  if 'name: ai-cut-director' in header or 'name: aidir-cut-studiopr' in header:return legacy
+ return target
 def native_claude():return config['name']=='claude' and not config['adapter']
 def claude(op,data,timeout,env):
  import shutil,base64

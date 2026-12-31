@@ -23,10 +23,10 @@ class Workbench(unittest.TestCase):
                 files = set(package.namelist())
                 for name in ['commercial.py', 'commercial.jsx', 'art.py', 'animation_audio.py',
                              'studio.js', 'studio.html', 'cep/index.html', 'cep/CSXS/manifest.xml']:
-                    self.assertIn('ai-cut-director/bridge/' + name, files)
+                    self.assertIn('aidir-cut-studiopr/bridge/' + name, files)
                 self.assertFalse({'auth.json', 'codex-path.txt', 'conversation.json', 'thread.txt'}
                                  & {Path(p).name for p in files})
-                js = package.read('ai-cut-director/bridge/studio.js').decode('utf8')
+                js = package.read('aidir-cut-studiopr/bridge/studio.js').decode('utf8')
                 self.assertIn('acTabs', js)
                 self.assertIn('acFocusMap', js)
 

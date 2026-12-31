@@ -55,7 +55,7 @@ def invoke(op,seconds=0,sequence_key=''):
   for _ in range(40):
    time.sleep(.15)
    if status()['connected'] and active():break
- if not status()['connected']:raise RuntimeError('Open Window > Extensions > AI Cut Director in Premiere')
+ if not status()['connected']:raise RuntimeError('Open Window > Extensions > AiDir.Cut studioPR in Premiere')
  if not math.isfinite(seconds) or seconds<0:raise ValueError('seconds')
  if op=='create' and (root()/'Director.prproj').exists():raise FileExistsError('Refusing overwrite')
  uid=uuid.uuid4().hex

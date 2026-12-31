@@ -1,7 +1,7 @@
 @echo off
 setlocal
 chcp 65001 >nul
-echo AI-Cut-Director for Windows
+echo AiDir.Cut studioPR for Windows
 call "%~dp0bridge\runtime.cmd" --install %*
 set "result=%errorlevel%"
 if /i "%~1"=="--no-pause" exit /b %result%

@@ -44,7 +44,7 @@ class H(BaseHTTPRequestHandler):
   return baseflow
  def do_GET(self):
   if self.headers.get('Host')!=host:return self.send_error(403)
-  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='desk-29'))
+  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',displayName='AiDir.Cut studioPR',panelRevision='desk-29'))
   try:
    if self.path in ('/account','/session','/panel','/'):return self.get(baseflow)
    if not login.status()['ok']:return self.send(dict(error='请先连接当前 Agent',login=True),code=401)
@@ -80,7 +80,7 @@ class H(BaseHTTPRequestHandler):
    h=h.replace('run(load);setInterval',"run(observe);setInterval(()=>observe().catch(e=>say(e.message)),1300);setInterval")
    h=h.replace('/* EDITABLE_PROJECTS */',Path(__file__).with_name('editable.js').read_text('utf8'))
    return self.send(h.replace('@@ORDER@@',json.dumps(order)).encode(),'text/html')
-  if self.path=='/timeline':return self.send(page().replace(b'<header>',b'<header><a href="/panel">\xe2\x86\x90 AI CUT</a>'),'text/html')
+  if self.path=='/timeline':return self.send(page().replace(b'<header>',b'<header><a href="/panel">\xe2\x86\x90 AiDir.Cut</a>'),'text/html')
   if self.path=='/sound':
    try:
     with lock:return self.send(sound.view(flow))

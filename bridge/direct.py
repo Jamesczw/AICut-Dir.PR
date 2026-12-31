@@ -60,7 +60,7 @@ def source_in(w,r):
    return max(0,link['inTime']+float(r[4])-link['readTime'])
  return float(r[4])
 def video_bridge(h):
- check(h[12:13]==['VONLY1'],'当前 Premiere 仍在运行旧桥接脚本。请关闭 AI Cut Director 面板后从「窗口 → 扩展」重新打开；若仍提示，请保存工程并重启 Premiere。')
+ check(h[12:13]==['VONLY1'],'当前 Premiere 仍在运行旧桥接脚本。请关闭 AiDir.Cut studioPR 面板后从「窗口 → 扩展」重新打开；若仍提示，请保存工程并重启 Premiere。')
 
 def compatible(w,path):
  import hashlib
