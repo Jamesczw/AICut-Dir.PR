@@ -23,12 +23,12 @@ def movie_file(d):
  return d/('movie.mov' if (d/'movie.mov').is_file() else 'movie.mp4')
 def cinema_params(w,x,params):
  import motion,visual_memory,astra,base64
- kind=x['cine'];check(kind in CINE and .1<=params['时长秒']<=15,'请核对动画预设和时长')
+ kind=x['cine'];check((kind in CINE or x.get('_commercial') is True) and .1<=params['时长秒']<=15,'请核对动画预设和时长')
  ref=motion.fetch(w,x.get('ref'))[0]
  image,pixels=motion.fetch(w,x.get('asset'),True)
  brand=visual_memory.summary(w)
  opt=dict(镜头=kind,透明通道=x.get('opaque') is not True,有图=bool(pixels),锚点X=34,锚点Y=43,反向=False,主文案=str(x.get('text') or '')[:160])
- if brand.get('colors'):opt['强调色']=brand['colors'][0]
+ for key,color in zip(['强调色','背景色','文字色'],brand.get('colors',[])):opt[key]=color
  if brand.get('font'):opt['字体']=brand['font'][:64]
  style=str(x.get('style',''))[:900]
  if style or ref:
@@ -59,7 +59,16 @@ def create(scope,params,width,height,speed,asset=''):
  scene=scene.replace('p.font||','p.字体||').replace('fontSize:Math.min','fontSize:p.主标题字号||Math.min')
  names=next(line for line in src.splitlines() if line.startswith('const names='))
  (p/'Design.jsx').write_text("import React from 'react'\nimport {AbsoluteFill,useCurrentFrame,useVideoConfig} from 'remotion'\n"+names+'\n'+scene,'utf8')
- if params.get('镜头') in CINE:
+ import commercial as cm,art
+ v=read(p/'params.json');art.defaults(v,params.get('镜头',v['模板']));save(p/'params.json',v)
+ kind=params.get('镜头')
+ if kind in [*cm.FORMATS,*cm.MOTION,*cm.TYPE]:
+  v=read(p/'params.json')
+  for k in ['模板','动效','镜头','有图']:v.pop(k,None)
+  save(p/'params.json',v)
+  save(p/'commercial.json',dict(kind=kind,asset=asset))
+  (p/'Design.jsx').write_text((HERE/'commercial.jsx').read_text('utf8'),'utf8')
+ elif kind in CINE:
   v=read(p/'params.json')
   for k in ['模板','动效','有图','镜头']:v.pop(k,None)
   save(p/'params.json',v)
@@ -172,9 +181,22 @@ def execute(w,x):
    except Exception:continue
   return dict(items=items)
  h,data=direct.current(w,allow_empty=True)
- if op in ('new','import'):
+ import commercial as cm
+ report={}
+ if op in ('eventList','eventRetry'):
+  import animation_audio
+  return animation_audio.run(w,x.get('ids',[])[:80],op=='eventList',x.get('agent') is True)
+ if op in ('templates','storeTemplate','archiveTemplate','restoreTemplate'):return cm.library(w,x)
+ if op=='campaign':
+  paths,errors=cm.campaign(w,x);p=paths[0]
+  report=dict(count=len(paths),errors=errors)
+ elif op=='reuseTemplate':p=cm.library(w,x)
+ elif op in ('new','import'):
   params=studio_launch.latest(w) if op=='import' else {'主文案':str(x.get('text') or '新作品')[:160],'副标题':str(x.get('sub',''))[:48],'时长秒':max(.1,min(3600,float(x.get('seconds',4))))}
-  asset=cinema_params(w,x,params) if op=='new' and x.get('cine') else ''
+  asset=''
+  if op=='new' and x.get('cine'):
+   import commercial as cm
+   asset=cm.configure(w,x,params) if x['cine'] in cm.TYPE+cm.MOTION else cinema_params(w,{**x,'_commercial':False},params)
   p=create(scope,params,*dims(),fps(),asset)
  elif op=='selected':p,_=selected(w,x,data)
  else:p=folder(scope,x.get('key',''))
@@ -183,6 +205,10 @@ def execute(w,x):
  check(lock.acquire(False),'此源工程正在处理，请稍候')
  try:
   result=dict(key=p.name,path=str(p))
+  if op=='refine':
+   import art
+   draft,note=art.polish(w,p,x)
+   return dict(key=draft.name,path=str(draft),url=preview(draft),advice=note)
   if op=='history':
    versions=[]
    for f in sorted(output(p).glob('*/receipt.json'),key=lambda f:f.stat().st_mtime,reverse=True):
@@ -190,7 +216,8 @@ def execute(w,x):
     if movie.resolve()!=movie or not movie.is_file():continue
     versions.append(dict(id=f.parent.name,date=time.strftime('%m-%d %H:%M:%S',time.localtime(f.stat().st_mtime)),url=w.register(f.parent/'movie.mp4')['url']))
    return dict(result,versions=versions)
-  if op in ('new','import','open','selected'):
+  if op in ('new','import','open','selected','campaign','reuseTemplate'):
+   result.update(report)
    result['url']=preview(p)
    return result
   if op=='chat':
@@ -201,6 +228,8 @@ def execute(w,x):
   if op=='export':
    check(x.get('confirm') is True,'需要确认渲染')
    sync(p)
+   if (p/'commercial.json').is_file() and read(p/'commercial.json')['kind'] in cm.TYPE:
+    check(read(p/'params.json')['时长秒']<=5,'花字不超过 5 秒，请在 Studio 更改并保存时长')
    d=export(p,w.tools) if read(p/'params.json').get('透明通道') else export(p)
    return dict(result,revision=d.name,url=w.register(d/'movie.mp4')['url'])
   check(op in ('apply','update') and x.get('confirm') is True,'需要确认写入')
@@ -222,7 +251,23 @@ def execute(w,x):
    a=round(float(h[3])*fps());b=a+n
    lane=direct.free_lane(h,data,'V',a,b)
    msg=direct.put(w,h,[(lane,a,b,f,0,'video',0)],data,position=a)
-  return dict(message=msg+' · '+lane)
+  note=''
+  if (d/'commercial.json').is_file():
+   try:
+    import visual_memory as vm
+    k=read(d/'commercial.json')['kind'];params=read(d/'params.json')
+    art=vm.suggest(w,k+' '+params['主文案'],k in cm.TYPE)
+    save(d/'recipe.json',dict(kind=k,motion=k,accent=params['强调色'],tempo=params['动画速度'],visual=art,brandId=vm.selected(w),title=k in cm.TYPE))
+    note=vm.record(w,f)
+   except Exception:note=' · 已写轨，未保存动效使用记录'
+  if op=='apply' and x.get('foley',True):
+   try:
+    import animation_audio
+    spec=read(d/'commercial.json') if (d/'commercial.json').is_file() else {}
+    v=read(d/'params.json')
+    note+=animation_audio.schedule(w,f,lane,a,b,spec.get('kind',v.get('模板','')),v,spec)
+   except Exception:note+=' · 画面已保留，音效待检查'
+  return dict(message=msg+' · '+lane+note)
  finally:lock.release()
 
 if __name__=='__main__':

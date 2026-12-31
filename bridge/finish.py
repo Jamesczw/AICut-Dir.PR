@@ -148,6 +148,8 @@ def handle(w,x):
   try:
    import visual_memory
    report['designCount']=visual_memory.learn(w,w.clips)
+   import art
+   report['refinedCount']=art.learn(w,w.clips)
   except Exception:report['designCount']=-1
   seq3,_,current=plan(w)
   check(seq3==seq and current==files and fingerprint==cut_learning.pack(w,studio.read(w))[0],'写入经验时工程已改变，保留未清理文件')

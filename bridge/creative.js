@@ -82,7 +82,7 @@ async function creativeReview(op,extra,ai,heading){
  apply.className='primary'
 }
 function editTools(p,clock){
- let box=el(p,'article',null)
+ let box=el(p,'article',null);box.dataset.ac='edit'
  el(box,'b','动作匹配与音乐卡点')
  const pose=crCheck(crRow(box),'比较前后镜头的姿态、动作和运动方向',true)
  const beat=crInput(box,'粘贴本地节奏参考音乐的完整路径（可选）')
@@ -90,7 +90,7 @@ function editTools(p,clock){
  const tol=crSelect(row,[[3,'±3 帧'],[5,'±5 帧'],[8,'±8 帧'],[12,'±12 帧']])
  control(row,'button','预览智能剪辑方案',()=>creativeReview('rough',{seconds:cutFrames(clock.value)/fps(),pose:pose.checked,beat:beat.value.trim(),tolerance:+tol.value},true,'智能剪辑')).className='primary'
  el(box,'small','沿用上方全片时长。参考音乐从零开始分析前 15 分钟，不自动写入音轨。手动锁定的素材入点不移动。')
- const speech=el(p,'article',null);el(speech,'b','口播精剪')
+ const speech=el(p,'article',null);speech.dataset.ac='speech';el(speech,'b','口播精剪')
  const bar=crRow(speech);el(bar,'small','停顿阈值')
  const pause=crSelect(bar,[[.65,'0.65 秒'],[.4,'0.40 秒'],[1,'1 秒'],[1.5,'1.5 秒']])
  const repeat=crCheck(bar,'Agent 识别重复与重录',true)
@@ -98,7 +98,7 @@ function editTools(p,clock){
  el(speech,'small','只处理从零开始的单段 V1 和可选的等长 A1，最长 30 分钟。识别重复时发送转写文本。先试听，确认后精剪。')
 }
 function transitionTools(p){
- const a=el(p,'article',null);el(a,'b','运动方向转场')
+ const a=el(p,'article',null);a.dataset.ac='direction';el(a,'b','运动方向转场')
  el(a,'small','播放头放在前一个 V1 镜头内。比较出入镜光流，优先同向衔接。')
  const r=crRow(a),way=crSelect(r,['自动','左','右','上','下'].map(t=>[t,t==='自动'?'自动识别方向':'向'+t]))
  control(r,'button','分析并预览转场',()=>creativeReview('transition',{way:way.value},false,'方向转场'))

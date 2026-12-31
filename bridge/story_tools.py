@@ -6,6 +6,9 @@ from clockrate import fps
 from workflow import check
 
 def strategy(text):
+ from commercial import recipe
+ rule=recipe(text)
+ if rule:return [rule]
  rules=[('纪录|纪实','以现场声和人物行动串起地点、过程、结果，保留证据镜头，避免跨事件拼接。'),
         ('访谈|采访|播客','以问答及反应为主，删口误后用相关细节覆盖跳切。'),
         ('情绪|音乐|蒙太奇','围绕视觉母题按乐句组镜，按构图和动作方向呼应，高潮后留出收束。'),

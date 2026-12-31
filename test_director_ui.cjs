@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 let all=[],map={},io=[],timer=[],work=false,choice=0
 class Element{
- constructor(tag,text){Object.assign(this,{tag,textContent:text,style:{},value:'',isConnected:true,options:[]});all.push(this)}
+ constructor(tag,text){Object.assign(this,{tag,textContent:text,style:{},dataset:{},value:'',isConnected:true,options:[]});all.push(this)}
  set id(v){map[v]=this}
  setAttribute(){}
  insertBefore(child,anchor){assert(child instanceof Element && anchor instanceof Element);return child}
@@ -39,6 +39,9 @@ const find=t=>all.findLast(e=>e.textContent===t)
 async function main(){
  ctx.directorPanel(new Element('div'),{shots:[{id:'S01',dur:2}],sourceFolder:'media'},()=>new Element('button'))
  await tick()
+ assert(all.some(e=>e.dataset.ac==='brand'))
+ assert(all.some(e=>e.dataset.ac==='reference'))
+ assert(all.some(e=>String(e.textContent).startsWith('视觉建议')))
  let pending=map.directorProposal.onclick()
  await tick()
  assert(!map.modal.hidden)

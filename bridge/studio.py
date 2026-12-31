@@ -541,7 +541,7 @@ def _action(w,x):
   import timeline
   return timeline.read(w,s,x.get('mode','cut'))[2]
  check(s['rev']==x['rev'],'数据已更新，请重连后操作')
- i=int(x.get('index',0));check(op in ('script','reference','clone','voiceFree','voiceFreePlace','voiceTrim','voiceExtract','voiceShelf','voiceCollect','voiceRename','voiceRemove','voiceLex','voiceFile','save') or 0<=i<len(s['shots']),'请先上传脚本或选择有效镜头')
+ i=int(x.get('index',0));check(op in ('script','reference','clone','voiceSettings','voiceFree','voiceFreePlace','voiceTrim','voiceExtract','voiceShelf','voiceCollect','voiceRename','voiceRemove','voiceLex','voiceFile','save') or 0<=i<len(s['shots']),'请先上传脚本或选择有效镜头')
  if op=='adviseShot':return __import__('shot_design').advise(w,s,x)
  if op=='composeBrief':return dict(prompt=__import__('shot_design').prompt(s,i,x.get('note','')[:1800]))
  if op in ('retryPartial','supplement','appendAt','trimShot'):

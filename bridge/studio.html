@@ -80,4 +80,161 @@
 #directorDesk .deskGo{margin:12px -8px 0}
 #directorDesk .deskDraft button{margin-right:5px}
 #studio details summary{cursor:pointer;color:#8edfc7}
+/* Layout only. No selector here reveals disabled, gated or legacy controls. */
+html.acDesk{--surface:#191e24;--panel:#14191e;--edge:#303842}
+.acDesk body{background:#101317;color:#e6ecef;--mint:#8ce9ca;--line:#303842;font-size:14px}
+.acDesk header{padding:9px 15px;background:#151a20;gap:7px;flex-wrap:nowrap;min-height:45px}
+.acDesk #headerTitle{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.acDesk header strong{letter-spacing:1.4px;white-space:nowrap;font-size:13px}
+.acDesk #ver{font-size:11px;max-width:22%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acDesk header button,.acDesk #head button,.acDesk #acTabs button{font-size:12px;padding:5px 9px;white-space:nowrap}
+.acDesk .acUsage{background:#152622!important;border-bottom:1px solid #293b37;color:#c6dbd6;overflow-wrap:anywhere}
+.acDesk .acUsage span{min-width:0}
+.acDesk body>main{display:grid;grid-template-columns:184px minmax(0,1fr);grid-template-rows:minmax(0,1fr);max-width:1600px}
+.acDesk body>main>nav{background:#151a20;min-height:0;overflow:auto;padding:14px 10px;border-right:1px solid var(--line);align-self:stretch}
+.acDesk nav>small{display:block;color:#99a9b5;letter-spacing:1.5px;padding:0 10px 9px}
+.acDesk body #steps{display:flex;flex-direction:column;gap:4px;overflow:visible;align-items:stretch}
+.acDesk body #steps .navGroup{display:block;padding:12px 10px 4px;letter-spacing:1px}
+.acDesk body #steps button,.acDesk body #steps #directorHome,.acDesk body #steps #agentMedia{display:flex;justify-content:flex-start;align-items:center;background:none;gap:9px;text-align:left;white-space:normal;color:#c8d0d9;width:100%;flex:none;margin:0;font-size:13px;min-height:37px;border:1px solid transparent;border-radius:8px;padding:8px 9px}
+.acDesk #steps button i{display:inline-flex;align-items:center;justify-content:center;flex:none;font:11px Consolas,monospace;color:#93a6b7;background:transparent;border:0;width:18px;height:18px}
+.acDesk body #steps button:hover,.acDesk body #steps #directorHome:hover,.acDesk body #steps #agentMedia:hover{background:#25312f;color:#b6f2df}
+.acDesk body #steps button.now,.acDesk body #steps #directorHome.now,.acDesk body #steps #agentMedia.now{background:#1c3c35;border-color:#356956;color:var(--mint)}
+.acDesk #steps button.now i,.acDesk #steps button.passed i{color:var(--mint)}
+.acDesk body>main>section{padding:0 20px 18px;scroll-padding:68px 0 108px;overflow-wrap:anywhere}
+.acDesk #head{gap:7px;margin:13px 0 4px}
+.acDesk #heading{font-size:18px;letter-spacing:.2px}
+.acDesk #status{color:#9db0bc}
+.acDesk #acTabs{position:sticky;top:0;z-index:9;background:#101317;display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 14px;padding:6px 0 9px}
+.acDesk #acTabs button{background:transparent;border-color:transparent;color:#b1bdc9}
+.acDesk #acTabs button[aria-current=true],.acDesk #acTabs button:hover{background:#1c3833;color:var(--mint);border-color:#31584e}
+.acDesk #acTabs button:disabled{cursor:default}
+.acDesk #acTabs:empty,.acDesk #acMenu,.acDesk #acShade{display:none}
+.acDesk button{font-size:13px;padding:7px 11px;border-radius:7px;line-height:1.55;white-space:normal;overflow-wrap:anywhere}
+.acDesk button:not(.primary):not(:disabled):hover{border-color:#4b8879;color:#99eace}
+.acDesk button:focus-visible,.acDesk input:focus,.acDesk textarea:focus,.acDesk select:focus{outline:2px solid var(--mint);outline-offset:1px}
+.acDesk main .row,.acDesk main .bar{gap:7px;flex-wrap:wrap;min-width:0}
+.acDesk main .row>*,.acDesk main .bar>*,.acDesk main article,.acDesk main details,.acDesk main label,.acDesk #box *{min-width:0;max-width:100%}
+.acDesk #studio,.acDesk #capZone,.acDesk #soundZone{max-width:100%;min-width:0}
+.acDesk #studio,.acDesk #directorDesk{grid-template-columns:minmax(0,1fr)}
+.acDesk main :is(#studio,#directorDesk,#soundZone,#capZone)>article,.acDesk main #delivery,.acDesk #stageForm:not(:empty){padding:15px;background:var(--surface);border:1px solid var(--edge);border-radius:12px;margin:0 0 12px}
+.acDesk main #studio article article{background:#14191f;border-color:#2c3640}
+.acDesk #studio .msg:empty{display:none}
+.acDesk #studio b,.acDesk #capZone b{font-size:14px}
+.acDesk main :is(#studio,#directorDesk,#soundZone,#capZone) small{line-height:1.65;color:#9faebb}
+.acDesk main summary{cursor:pointer;color:var(--mint);padding:7px 1px}
+.acDesk main details{margin:7px 0}
+.acDesk main :is(select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range])){background:#10151a!important;color:#e7edf2!important;border:1px solid #38424d!important;padding:8px 10px!important;border-radius:7px;min-width:0;max-width:100%;font-size:13px}
+.acDesk main textarea{resize:vertical;line-height:1.65}
+.acDesk main :is(input,progress){accent-color:var(--mint)}
+.acDesk main select{overflow:hidden;text-overflow:ellipsis}
+.acDesk main :is(canvas,video,audio){max-width:100%}
+.acDesk #directorDesk .deskDraft{background:linear-gradient(115deg,#1a322f,#182127);border-color:#304943}
+.acDesk #directorDesk .deskStep i{background:none;color:var(--mint);font:13px Consolas,monospace}
+.acDesk #directorDesk .deskGo,.acDesk #studio .voiceFooter,.acDesk #footer{z-index:5;border-top:1px solid #354049;background:#171f24;padding:12px;box-shadow:0 -6px 15px #10131770}
+.acDesk #directorDesk .deskGo{margin:14px -8px -6px}
+.acDesk #directorDesk .deskGo button{padding:10px 15px}
+.acDesk .acFocus{outline:2px solid var(--mint)!important;outline-offset:-2px;border-radius:7px}
+.acDesk .acGuide{display:block;background:#152a27;border:1px solid #304e48;padding:10px 12px;border-radius:9px;margin:9px 0}
+.acDesk .acGuide>small{display:block;margin:4px 0}
+.acDesk .acGuide select{width:100%}
+.acDesk .acGuide label{display:block}
+.acDesk .acGuide input[type=range]{width:100%}
+.acDesk .acGuide output{float:right;color:var(--mint)}
+.acDesk .acTools{display:flex;flex-wrap:wrap;gap:7px}
+.acDesk .acTools button{padding:6px 10px}
+.acDesk #acSearch{width:100%;padding:10px;margin:10px 0;background:#0e1419;color:#eee;border-radius:7px;border:1px solid #394552;font:inherit}
+.acDesk #acResults button{display:block;text-align:left;width:100%;margin:4px 0}
+.acDesk #acResults small{display:block;color:#91cbbd}
+.acDesk .acNotice{color:#ffcf90;font-size:12px}
+.acDesk .acBrand{padding:11px;background:#142326;border-radius:9px}
+.acDesk .acBadge{font-size:11px;color:var(--mint);letter-spacing:.6px;border:1px solid #35574f;border-radius:5px;padding:2px 6px}
+@media(min-width:1040px){
+ .acDesk body>main>section{padding-inline:26px}
+ .acDesk #studio .acFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+ .acDesk #studio .acFields>*{grid-column:1/-1}
+ .acDesk #studio .acFields>.acPair{grid-column:auto}
+}
+@media(max-width:940px){.acDesk #pr,.acDesk #ver{display:none}.acDesk header #acFind{margin-left:auto}.acDesk body>main{grid-template-columns:157px minmax(0,1fr)}}
+@media(max-width:760px){
+ .acDesk #acMenu{display:inline-block}
+ .acDesk body>main{grid-template-columns:minmax(0,1fr)}
+ .acDesk body>main>nav{display:none;position:fixed;left:0;top:var(--acTop,48px);bottom:0;width:208px;max-width:87vw;z-index:32;box-shadow:8px 0 24px #0006}
+ .acDesk.acOpen body>main>nav{display:block}
+ .acDesk.acOpen #acShade{display:block;position:fixed;inset:0;z-index:31;background:#03080c8c}
+ .acDesk body>main>section{padding:0 12px 12px;scroll-padding-top:100px}
+ .acDesk header{gap:6px;padding:7px 10px;min-height:42px}
+ .acDesk header strong{letter-spacing:.7px;font-size:12px}
+ .acDesk header button{padding:5px 8px}
+ .acDesk #head{margin-top:9px}
+ .acDesk #heading{font-size:16px}
+ .acDesk #acTabs{padding:5px 0 8px;gap:3px}
+ .acDesk #acTabs button{padding:5px 7px}
+ .acDesk main :is(#studio,#directorDesk,#soundZone,#capZone)>article{padding:12px}
+ .acDesk .acUsage{flex-wrap:wrap}
+ .acDesk #studio .stack{max-height:none;overflow:visible}
+ .acDesk #directorDesk .deskPair{grid-template-columns:minmax(0,1fr)}
+ .acDesk #studio .voiceFooter{position:static}
+}
+@media(max-width:545px){
+ .acDesk #headerTitle{display:none}
+ .acDesk header{flex-wrap:wrap}
+ .acDesk header #history,.acDesk header #projectChat{font-size:11px;padding:4px 6px}
+ .acDesk #head button{font-size:11px;padding:4px 6px}
+ .acDesk main button{font-size:12px}
+ .acDesk main .row,.acDesk main .bar{gap:6px}
+ .acDesk #studio .stack .row>select,.acDesk #directorDesk .deskRow select{width:100%;flex-basis:100%}
+}
+@media(max-height:535px){.acDesk #acTabs{position:static}.acDesk #directorDesk .deskGo,.acDesk #studio .voiceFooter,.acDesk #footer{position:static}.acDesk body>main>section{scroll-padding:6px 0}.acDesk header{min-height:0;padding-block:4px}}
+
+#acContext{display:none}
+.acDesk [hidden]{display:none!important}
+.acDesk .acGuide[hidden]{display:none!important}
+.acDesk #acSettings{border:1px solid #34424d;color:#b9cec8;text-align:left;padding-left:11px}
+.acDesk .acGuide>summary{font-size:13px}
+.acDesk .acBadge{display:block;width:fit-content;max-width:100%;padding:5px 9px;font-size:12px}
+.acDesk #steps #directorHome:before,.acDesk #steps #agentMedia:before{content:'◆';font:12px sans-serif;color:#76dabc;width:18px;text-align:center}
+@media(max-width:760px){
+.acDesk #acContext{display:block;font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#8ea6b1;margin-top:7px}
+.acDesk header strong{display:block}
+.acDesk #headerTitle{display:none}
+}
+@media(max-width:560px){.acDesk header strong{font-size:0}.acDesk header strong:before{content:'◩ AI CUT';font:700 12px Arial;letter-spacing:.4px}}
+@media(max-width:365px){.acDesk header strong{display:none}.acDesk main>section{padding-inline:8px}.acDesk #head{gap:5px}}
+@media(max-height:440px){.acDesk #acContext{display:none}}
+
+/* Content remains in the original forms, including the preview controls. */
+.acMotionMap,.acFocusMap{display:none}
+.acDesk #acResults small{overflow-wrap:anywhere}
+.acDesk .acMotionMap,.acDesk .acFocusMap>div{background-color:#132624;background-image:radial-gradient(#32554b 1px,transparent 1px);background-size:18px 18px;border-radius:10px}
+.acDesk .acFocusMap{display:block;margin-block:10px;text-align:center}
+.acDesk .acFocusMap>div{border:1px solid #486d63;cursor:crosshair;position:relative;overflow:hidden;margin:0 auto;outline-offset:3px;user-select:none}
+.acDesk .acFocusMap>div:focus-visible{outline:2px solid #8ce9ca}
+.acDesk .acFocusMap i{position:absolute;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);background:#8ce9ca;border:4px solid #173831;box-shadow:0 0 0 1px #8ce9ca,0 0 0 8px #8ce9ca22}
+.acDesk .acFocusMap i:before,.acDesk .acFocusMap i:after{content:'';position:absolute;left:50%;top:50%;width:1000px;height:1px;background:#8ce9ca6c;transform:translateX(-50%)}
+.acDesk .acFocusMap i:after{transform:translateX(-50%) rotate(90deg)}
+.acDesk #acResults [data-ac-index] small{color:#98a9b6}
+.acDesk #acResults [data-ac-index]{overflow-wrap:anywhere}
+.acDesk .acMotionMap{position:relative;display:block;overflow:hidden;margin:0 0 14px;border:1px solid #27433c}
+.acDesk .acMotionMap svg{display:block;height:auto;width:100%;max-height:132px}
+.acDesk .acMotionMap>div{position:absolute;left:12px;top:7px;color:#80b5a4;font-size:11px;letter-spacing:.5px}
+.acDesk .acMotionMap text{font-family:'Microsoft YaHei UI',sans-serif}
+.acDesk #acFind:before{content:'⌕ ';font-size:15px}
+.acDesk #acFind:after{content:' Ctrl K';font:11px Consolas,monospace;color:#a2b1c0;padding-left:6px}
+@media(min-height:660px){
+.acDesk main #studio .acRenderBar,.acDesk main #capZone .acRenderBar{position:sticky;bottom:0;z-index:3;background:#172027;border:1px solid #324039;border-radius:10px;padding:9px 12px;box-shadow:0 -4px 18px #10131755}
+.acDesk .acRenderBar button.primary{margin-left:auto;min-width:104px}
+}
+@media(max-width:1040px){.acDesk #acFind:after{display:none}.acDesk .acMotionMap>div{position:relative;left:0;top:0;text-align:center;padding:0 0 4px}}
+@media(max-width:760px){.acDesk #acFind:before{display:none}.acDesk .acMotionMap text{font-size:20px}}
+@media(max-width:460px),(max-height:630px){.acDesk .acMotionMap{display:none}}
+
+@media(min-height:660px){
+ .acDesk main #studio .acRenderBar,.acDesk main #capZone .acRenderBar{bottom:var(--acReserve,0px)}
+ .acDesk body>main>section{scroll-padding-bottom:calc(94px + var(--acReserve,0px))}
+}
+@media(min-height:536px){
+ .acDesk #directorDesk .deskGo,.acDesk main #studio .voiceFooter{bottom:var(--acReserve,0px)}
+}
+
+
 </style><div id="studio" hidden></div>

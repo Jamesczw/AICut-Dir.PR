@@ -42,6 +42,11 @@ def proposal(w,s,x,sig,h,data):
  'scenes 按顺序每个子镜一次，seconds 为该段合理时长，mood 情绪，动作镜仅在起止明确时附极简的 |起势|落点（各不超过8字）。kind 只能是 dialogue 人物原声优先、voice 解说、cover 覆盖前句且不加时、'
  'music 独立纯音乐展示、action 完整动作及现场音、pause 反应或情绪留白、ending 独立定版、skip 明确删除。'
  '画面描述和花字不能当旁白。无配音需求不用配音。纯音乐片没有对白。禁止把有自己独立台词的镜号当覆盖。')
+ from commercial import recipe
+ guide=recipe(' '.join(str(query.get(k,'')) for k in ['request','style'])+' '+str(query.get('script',''))[:600])
+ import art
+ prompt+=art.guide(guide or query['request'])
+ if guide:prompt+='可参考'+guide+'仅在适用时标明类型，统一品牌配色与视觉母题。'
  plan=astra.decide(prompt,[limit_request(query)],fields)[0]
  scenes={r['shot']:r for r in plan.pop('scenes') if r['kind'] in KINDS}
  ordered=[]

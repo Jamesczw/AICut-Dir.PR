@@ -260,14 +260,14 @@ function build(){
  text('headerTitle',s.project);text('ver',s.version.split('_').pop());text('heading',stages[s.phase]);text('status',({review:'等待审核',draft:'制作中 · 可退回或确认',done:'已完成'})[s.status])
  let nav=clear('steps'),total=0
  for(let n of productionOrder){if(n===4&&s.phase!==4&&!s.steps[4]&&!s.steps[3]?.rows.some(r=>r.处理==='生成'))continue;
- total++;let b=el(nav,'button',null,()=>embedded?switchStage(n):showPhase(n));let passed=!!s.approved[n];el(b,'i',passed?'✓':n===s.phase?'●':'○');el(b,'span',stages[n]);b.className=n===s.phase?'now':passed?'passed':''}
+ total++;let b=el(nav,'button',null,()=>embedded?switchStage(n):showPhase(n));b.dataset.stage=n;let passed=!!s.approved[n];el(b,'i',passed?'✓':n===s.phase?'●':'○');el(b,'span',stages[n]);b.className=n===s.phase?'now':passed?'passed':''}
  if(embedded){
   const entry=el(nav,'button',null,()=>switchStage(10))
-  entry.id='agentMedia';el(entry,'span','Agent 生成素材');entry.className=s.phase===10?'now':''
+  entry.dataset.stage=10;entry.id='agentMedia';el(entry,'span','Agent 生成素材');entry.className=s.phase===10?'now':''
   const match=Array.from(nav.children).find(b=>b.textContent.includes('补充素材'))
   if(match)match.after(entry)
   const buttons=Array.from(nav.children)
-  const home=el(nav,'button',null,()=>switchStage(11));home.id='directorHome'
+  const home=el(nav,'button',null,()=>switchStage(11));home.dataset.stage=11;home.id='directorHome'
   el(home,'span','Agent 导演');home.className=s.phase===11?'now':''
   nav.prepend(home)
   if(s.externalMedia){entry.disabled=false;entry.title='使用 Agent 已剪辑的当前序列'}
@@ -476,10 +476,10 @@ if(embedded){
  const strip=el(document.body,'div',null)
  document.querySelector('header').after(strip)
  strip.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 10px;background:#14252a;font-size:12px;flex:none'
- const caption=el(strip,'span','Agent · 正在读取工程用量')
+ strip.className='acUsage';const caption=el(strip,'span','Agent · 正在读取工程用量')
  caption.style.flex='1'
  const manage=el(strip,'button','额度管理')
- manage.style.cssText='font-size:12px;padding:3px 7px'
+ manage.id='acQuota';manage.style.cssText='font-size:12px;padding:3px 7px'
  const shade=el(document.body,'div',null)
  shade.style.cssText='position:fixed;inset:0;z-index:9998;background:#05090bcc;display:none;align-items:center;justify-content:center;padding:14px'
  const box=el(shade,'div',null)

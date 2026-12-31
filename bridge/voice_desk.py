@@ -31,7 +31,64 @@ def settings(x):
  for k,lo,hi,v in [('speed',.7,1.3,1),('gain',-12,6,0),('pitch',-4,4,0),('pause',0,1.5,0)]:
   val=float(x.get(k,v));check(lo<=val<=hi,'参数超出范围');out[k]=val
  out.update(normalize=bool(x.get('normalize',True)),fit=bool(x.get('fit',True)),preset=str(x.get('preset','AI 自动匹配'))[:32])
+ out['direction']=str(x.get('direction','')).strip()[:499]
+ if x.get('curve') and out['direction']:out['curve']=curve(x['curve'])
  return out
+
+# Relative tempo and pitch in semitones. Neutral keeps the original clone.
+STYLES={'商业宣传':(1.05,.45),'大气纪录片':(.90,-1.2),'自然对话':(1.02,.2),
+ '活力短视频':(1.13,1.25),'科技未来':(.97,-.55),'温暖治愈':(.91,.45),
+ '新闻播报':(1.04,-.35),'悬疑反转':(.88,-1.4),'激情号召':(1.10,1.0)}
+def curve(raw):
+ import math
+ result={}
+ for key in ('rate','endRate','tone','endTone'):
+  value=float(raw[key]);check(math.isfinite(value),'无效语调')
+  result[key]=min(1.2,max(.8,value)) if 'rate' in key.lower() else min(2,max(-2,value))
+ return result
+
+def local_curve(cfg):
+ rate,tone=STYLES.get(cfg.get('preset'),(1.,0.))
+ note=cfg.get('direction','')
+ for pattern,pair in [('低沉|严肃|厚重|沉稳',(.91,-1.1)),('温柔|温暖|治愈|亲切',(.92,.5)),('悲伤|难过|伤感',(.86,-.85)),('欢快|兴奋|活泼|热情|激昂',(1.12,1.15)),('平静|自然|平淡',(1.,0.))]:
+  if re.search(pattern,note):rate,tone=pair;break
+ end=rate
+ if re.search('缓慢|舒缓|慢速|慢一点|放慢|慢一些',note):end=rate=.89
+ if re.search('快速|快一点|快一些|加快',note):end=1.13
+ if not re.search('后半|逐渐|渐快|先慢|最后',note):rate=end
+ if re.search('先慢|渐快',note):rate,end=.9,1.12
+ if re.search('先快|渐慢',note):rate,end=1.12,.9
+ return dict(rate=rate,tone=tone,endRate=end,endTone=tone)
+
+def free_job(w,src,s,role,text):
+ import studio
+ cfg=settings(s.get('voiceSettings',{}).get(role,{}))
+ plan=cfg.get('curve') or local_curve(cfg)
+ parts=[text]
+ if plan['rate']!=plan['endRate'] or plan['tone']!=plan['endTone']:
+  ends=[m.end() for m in re.finditer(r'[。！？；，、,!?;\n]+',text) if re.search(r'\w',text[:m.end()]) and re.search(r'\w',text[m.end():])]
+  if ends:
+   mid=min(ends,key=lambda i:abs(len(text)/2-i))
+   parts=[text[:mid],text[mid:]]
+ rows=[]
+ for i,part in enumerate(parts):
+  rate,tone=(plan['endRate'],plan['endTone']) if i else (plan['rate'],plan['tone'])
+  row=dict(line=part,voice='')
+  if rate!=1 or tone:row.update(styleSpeed=rate,stylePitch=tone)
+  rows.append(row)
+ job=dict(src,actor='自由配音',shots=rows,settings=cfg,lexicon=lexicon(s))
+ files=voiceclone.produce(w,job)
+ check(len(files)==len(rows) and all(files),'已中止自由配音' if voice_pool.stopped() else '未完成全部配音，未写入序列')
+ if len(files)==1:return files[0]
+ target=Path(files[0]).with_name(uuid.uuid4().hex+'.wav')
+ with wave.open(str(target),'wb') as dst:
+  for i,f in enumerate(files):
+   with wave.open(str(f),'rb') as audio:
+    if not i:dst.setparams(audio.getparams())
+    else:dst.writeframes(bytes(round(cfg['pause']*audio.getframerate())*audio.getsampwidth()*audio.getnchannels()))
+    dst.writeframes(audio.readframes(audio.getnframes()))
+ return target
+
 def catalog(w):
  rows=[]
  for f in root().glob('*/profile.json'):
@@ -73,8 +130,7 @@ def free_voice(w,s,x):
   src=s if x.get('source')=='clone' else s.get('bindings',{}).get(role,{})
   check(src.get('engine')=='qwen' and src.get('preview') and Path(src['preview']).is_file(),'请先克隆声音或选择已绑定的角色音色')
   if src is s:check(x.get('refText')==s.get('refText'),'样声原文已更改，请重新克隆声音')
-  job=dict(src,actor='自由配音',shots=[dict(line=text,voice='')],settings=s.get('voiceSettings',{}).get(role,{}),lexicon=lexicon(s))
-  wav=voiceclone.produce(w,job)[0]
+  wav=free_job(w,src,s,role,text)
   check(wav,'已中止自由配音' if voice_pool.stopped() else '未生成音频，请检查样声及文案')
   dest=studio.folder(w)/('自由配音_'+time.strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]+'.wav')
   with wave.open(str(wav),'rb') as source:
@@ -140,8 +196,22 @@ def handle(w,s,x):
   return r['status']
  if op=='voiceShelf':return dict(items=catalog(w),shared=shared())
  if op=='voiceSettings':
-  check(role in cast.roles(s),'请先选择有效角色')
-  cfg[role]=settings(x['prefs']);return '已保存该角色的参数'
+  check(role in cast.roles(s) or not role and not cast.roles(s),'请先选择有效角色')
+  if x.get('reset') is True:
+   cfg.pop(role,None);return '当前角色和自由配音已恢复默认，音色保持不变'
+  val=settings({k:v for k,v in x['prefs'].items() if k!='curve'})
+  previous=cfg.get(role,{})
+  msg='已应用到当前角色和自由配音'
+  if val['direction']:
+   if x.get('interpret') is True:
+    studio.progress='Agent 正在解析风格要求…'
+    try:
+     val['curve']=curve(astra.single('为克隆音色设计朗读韵律。按风格要求优先，预设其次。rate 和 endRate 是前后半段相对速度 0.8 到 1.2，tone 和 endTone 是前后半段相对音高半音 -2 到 2。无变化要求时前后一致。',dict(preset=val['preset'],direction=val['direction']),rate='number',endRate='number',tone='number',endTone='number'))
+    except (ValueError,RuntimeError,OSError,KeyError,TypeError,IndexError):msg+=' · Agent 未完成解析，已用本地规则匹配'
+   elif all(previous.get(k)==val[k] for k in ('preset','direction')) and previous.get('curve'):val['curve']=previous['curve']
+   else:msg+=' · 使用本地风格匹配'
+  cfg[role]=val
+  return msg
  if op=='voiceLex':
   words=dictionary(x['text'])
   if x.get('shared'):write(root()/'lexicon.json',words)

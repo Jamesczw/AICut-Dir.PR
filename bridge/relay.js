@@ -34,7 +34,7 @@ function drawRelay(box,d){
  const j=studioIndex,c=d.shots[j],id=c?.id||'S01',draftKey=scope+':'+id
  let row=p=>{const r=el(p,'div',null);r.className='row';r.style.cssText='display:flex;flex-wrap:wrap;gap:7px;margin:10px 0';return r}
  const panel=el(box,'article',null)
- el(panel,'b','目标分镜')
+ panel.dataset.ac='relay';el(panel,'b','目标分镜')
  const chooser=el(panel,'select',null)
  chooser.style.cssText='width:100%;margin:8px 0;padding:8px'
  for(const [i,q] of d.shots.entries()){
@@ -48,6 +48,7 @@ function drawRelay(box,d){
  brief.rows=3;brief.maxLength=1800;brief.placeholder='可写三视图、商品融合、故事板、延续动作、用于即梦等，留空参考当前分镜。'
  brief.style.cssText='display:block;box-sizing:border-box;width:100%;margin:9px 0'
  brief.value=relayDrafts.get(draftKey)||'';brief.oninput=()=>relayDrafts.set(draftKey,brief.value)
+ acCompose(panel,()=>brief,'relay')
  const refs=el(panel,'textarea',null);refs.placeholder='参考素材完整路径，每行一个，最多6个。在描述中写明各图用途。';refs.style.width='100%'
  refs.value=referenceDrafts.get(draftKey)||'';refs.oninput=()=>referenceDrafts.set(draftKey,refs.value)
  const from=el(panel,'small',''),cancel=el(panel,'button','解除原版本关联')
@@ -75,7 +76,7 @@ function drawRelay(box,d){
   btn.style.flex='1 1 115px'
  }
  el(panel,'small','同一工程共用一个 Agent 对话。在原对话粘贴任务指令并发送，成品自动回传。')
- const head=row(box)
+ const head=row(box);head.dataset.ac='returns'
  el(head,'b',id+' · 回传候选')
  const refresh=control(head,'button','刷新落点与候选',()=>relaySync(true));refresh.style.marginLeft='auto'
  const msg=el(box,'div',d.message||'');msg.id='studioMsg';msg.className='msg'

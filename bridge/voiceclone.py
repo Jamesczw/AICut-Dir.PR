@@ -87,7 +87,7 @@ def produce(w,s,preview=False):
  for c in s['shots']:
   text='，'.join(v.strip() for v in (c['line'],c['voice']) if v.strip())
   rate=c.get('prosody',[0])[0] if not preview else 0
-  rows.append(dict(text=text,speed=round(1+rate*.055,3),pitch=c.get('prosody',[0,0])[1] if len(c.get('prosody',[]))>1 else 0) if text else None)
+  rows.append(dict(text=text,speed=c.get('styleSpeed',round(1+rate*.055,3)),pitch=c.get('prosody',[0,0])[1] if len(c.get('prosody',[]))>1 else 0,stylePitch=c.get('stylePitch',0)) if text else None)
  if preview:rows=[dict(text=s.get('audition') or next((r['text'][:32] for r in rows if r),'你好，这是一段声音克隆试听，请确认音色和语速。'),speed=1)]
  check(any(rows),'请先填写台词或旁白')
  from voice_desk import spoken
@@ -111,7 +111,7 @@ def produce(w,s,preview=False):
   if not f.is_file():
    if preview:raise ValueError('已中止试听，原样声保留。' if voice_pool.stopped() else '未完成试音，请检查样声和台词。')
    files.append(None);continue
-  pitch=2**((cfg.get('pitch',0)+r.get('pitch',0)*.3)/12)
+  pitch=2**((cfg.get('pitch',0)+r.get('pitch',0)*.3+r.get('stylePitch',0))/12)
   speed=max(.6,min(1.5,r['speed']*cfg.get('speed',1)))
   af=f'aresample=48000,asetrate={round(48000*pitch)},aresample=48000,atempo={speed/pitch}'
   if cfg.get('normalize',True):af+=',loudnorm=I=-18:TP=-2:LRA=9'

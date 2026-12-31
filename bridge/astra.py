@@ -248,7 +248,10 @@ def style(s):
 def casting(s):
  lines=[dict(text=c['line']+' '+c['voice'],note=c['note'],style=s.get('autoStyle','')) for c in s['shots']]
  out=chunks('逐句指导配音，遵循读音说明，rate 是相对语速修正整数 -2 到 2，pitch 是音高修正整数 -2 到 2。不要返回文本。',lines,dict(rate='integer',pitch='integer'),40)
- for c,a in zip(s['shots'],out):c['prosody']=[min(2,max(-2,a[k])) for k in ['rate','pitch']]
+ for c,a in zip(s['shots'],out):
+  if not isinstance(a,dict):continue
+  # Keep the selected role settings when a suggestion is absent or malformed.
+  c['prosody']=[min(2,max(-2,a[k])) if type(a.get(k)) is int else 0 for k in ('rate','pitch')]
 def match(w,s,folder):
  from PIL import Image,ImageDraw
  todo=[c for c in s['shots'] if not c.get('pinned') and c.get('options')]

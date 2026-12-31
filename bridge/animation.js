@@ -72,7 +72,14 @@ function motionForm(box,title,shot){
  '水墨显影':['水墨描绘与揭示','米白底墨色笔触，自左向右揭示文字。'],
  '折纸展开':['折纸文字动画','折痕逐段展开，阴影跟随折面变化。'],
  '能量光环':['动态光影与能量特效','电蓝光弧环绕主体，光环缓慢旋转。']}
+ const commercial=title?{"极简发布会排版": ["极简发布会排版", "极简留白，缓慢浮现"], "高张力动态文字": ["高张力动态文字", "快速错位切入，短暂模糊"], "关键词重构": ["关键词重构", "末尾关键词放大，可在 Studio 修改关键词"], "逐字弹簧动画": ["逐字弹簧动画", "按字依次回弹"], "遮罩文字揭示": ["遮罩文字揭示", "从左到右揭示文字"], "数字冲击": ["数字冲击", "数字放大并突出色彩，保留单位"], "情绪化文字演绎": ["情绪化文字演绎", "文字先起伏后平稳"]}:{"产品发布演示": ["产品发布演示", "产品亮相后聚焦卖点", "产品名称"], "UI 操作演示": ["UI 操作演示", "展示操作流程，光标落在核心按钮", "登录｜选品｜提交"], "商业卡片展示": ["商业卡片展示", "多张卡片依次弹出", "优势一｜优势二｜优势三"], "电影化产品运镜": ["电影化产品运镜", "绕产品图推进，停稳展示", "上传产品图或输入名称"], "极简科技发布": ["极简科技发布", "简洁大字与品牌线条", "即刻出发"], "SVG 原理演绎": ["SVG 原理演绎", "用曲线依次串联机制节点", "需求 → 方案 → 落地"], "数据叙事动画": ["数据叙事动画", "按原数值展示标签与条形", "上年 120｜本年 180（同单位非负数）"], "品牌揭晓": ["品牌揭晓", "让上传的标志和标题同步揭晓", "品牌名称"], "无缝循环动画": ["无缝循环动画", "环线旋转，首尾归位", "持续创新"], "三维产品分解": ["三维产品分解", "产品图在三层透视平面上展开再合拢", "上传产品图或输入名称"]}
+ const interactions=title?{"曲线路径文字": ["曲线路径文字", "文字沿弧线逐字显现"], "搜索框输入": ["搜索框输入", "逐字键入并显示点击反馈"]}:{"桌面多窗口": ["桌面多窗口", "三个工作窗口错开入场，光标点击切换", "多条文案可用 ｜ 分隔"], "消息通知": ["消息通知", "从上方弹入一条通知", "多条文案可用 ｜ 分隔"], "聊天对话": ["聊天对话", "消息左右交替出现，用 ｜ 分隔对话", "多条文案可用 ｜ 分隔"], "软件操作演示": ["软件操作演示", "光标沿曲线减速、点击、展开详情", "多条文案可用 ｜ 分隔"], "光标拖拽": ["光标拖拽", "按下并拖动卡片到目标区", "多条文案可用 ｜ 分隔"], "焦点转移": ["焦点转移", "在前后景两段文字间拉焦", "多条文案可用 ｜ 分隔"], "屏幕质感": ["屏幕质感", "扫描线掠过，呈现细密的像素质感", "多条文案可用 ｜ 分隔"]}
+ Object.assign(commercial,title?{'逐词重音':['逐词重音','用 ｜ 分隔重音组，按顺序点亮，末尾留足阅读时间。'],'行间接力':['行间接力','按 ｜ 或换行分层，主副标题错位入场。']}:{'形态接力':['形态接力','以一个圆点贯穿入场和展开，落到产品画面。'],'局部聚焦演示':['局部聚焦演示','上传产品图或界面，选取聚焦位置，推近、停留、还原。'],'声音脉冲':['声音脉冲','选本地音频，从指定秒数读取响度。仅生成无声图形。'],'墨线入画':['墨线入画','微距墨线连缀原图轮廓，横向显影。'],'标志呼吸':['标志呼吸','上传自有 IP 标志或填写品牌名，微弹入场后轻轻呼吸。']})
+ Object.assign(options,interactions)
+ Object.assign(commercial,interactions)
+ Object.assign(options,commercial)
  if(!title)Object.assign(options,cine)
+ Object.assign(cine,commercial)
  const type=menu(title?'花字方案':'预设动效动画方案',options)
  hint(title?'花字文案':'画面文字或数据（选填）')
  const copy=title?$('titleCopy'):add(form,'textarea');form.appendChild(copy)
@@ -96,10 +103,13 @@ function motionForm(box,title,shot){
   let [,sample,data]=options[type.value]
   copy.placeholder=title?'输入要呈现的文字，或选择分镜文案制作花字。':data||'可留空，无需文字时直接描述动画'
   style.placeholder='例如，'+sample+(title?' 可指定主标题、副标题和提示小字的分层方式。':' 如选择带背景动画，请输入背景需求。')
-  example.textContent='示例 · '+sample+(cine[type.value]?'　Remotion 可编辑预设，支持图片或文字。转场为独立图层，标注锚点可调，不自动跟踪。':'')
+  example.textContent='示例 · '+sample+(commercial[type.value]?'　Studio 可编辑源工程。'+(type.value==='三维产品分解'?'透视图层演示，不还原真实零件。':''):cine[type.value]?'　Remotion 可编辑预设，支持图片或文字。转场为独立图层，标注锚点可调，不自动跟踪。':'')
   sub.hidden=title||type.value==='lower'||['gather','disperse'].includes(type.value)
  }
  type.onchange=()=>{examples();reset()};examples()
+ acSuggest(type,style,copy,title,example)
+ if(!title&&embedded)acMotionMap(form,type)
+ const extra=acMotionInputs(form,type,title)
  const modes=[]
  let sync=null
  if(!title){
@@ -133,7 +143,8 @@ function motionForm(box,title,shot){
  const sec=title?$('titleSeconds'):add(bar,'input')
  if(!title){sec.type='text';sec.value='00:00:03:00';sec.title='时:分:秒:帧';sec.style.cssText='width:132px;font:15px Consolas';hint('时:分:秒:帧 · 最长 15 秒。采用时写入当前播放头上方空轨。')}
  const render=title?$('makeTitle'):btn(bar,'生成预览',null)
- render.textContent='生成预览';render.className='primary'
+ bar.classList.add('acRenderBar');render.textContent='生成预览';render.className='primary'
+ const foley=crCheck(form,'采用时匹配本地动画音效（有对应事件时）',true)
  const preview=add(box,'video');preview.controls=true;preview.loop=true;preview.hidden=true;preview.style.cssText='width:100%;max-height:34vh;background:#222934;margin-top:6px'
  const info=add(box,'p','');info.setAttribute('role','status');info.style.cssText='color:#83e7c6;overflow-wrap:anywhere'
  const actions=line(box);actions.hidden=true
@@ -147,19 +158,21 @@ function motionForm(box,title,shot){
  const payload=()=>({remotion:!!useRemotion?.checked,version:s.version,op:'render',sync:!!sync?.checked,title,kind:type.value,copy:copy.value.trim(),style:style.value.trim(),sub:sub.hidden?'':sub.value.trim(),ref:files[0].key,asset:files[1]?.key||'',opaque:!!modes[1]?.checked,frames:title?Math.floor(+sec.value*fps()+.0001):cutFrames(sec.value)})
  function execute(placing){
   run(async()=>{
-   let controls=[...(sync?[sync]:[]),again,render,apply,type,copy,style,sub,sec,tag,...modes,...files.flatMap(o=>[o.choose,o.remove])]
+   let controls=[...extra.fields,...(sync?[sync]:[]),again,render,apply,type,copy,style,sub,sec,tag,...modes,...files.flatMap(o=>[o.choose,o.remove])]
    controls.forEach(e=>e.disabled=true)
    let timer
    try{
     if(placing){
      if(!saved||saved.fingerprint!==JSON.stringify(payload()))throw Error('参数已更改，请重新生成预览')
      info.textContent='正在读取当前播放头和上层轨道…'
-     let r=await api('/motion',{version:s.version,op:'apply',key:saved.key})
+     let r=await api('/motion',{version:s.version,op:'apply',key:saved.key,foley:foley.checked})
      info.textContent=r.message;apply.hidden=true;saved=null;return
     }
     await studioFlush()
     const x=payload()
-    if(!title&&cine[x.kind]){
+    if(cine[x.kind]){
+     const addition=extra.values()
+     if(title&&(!x.copy||x.frames>Math.floor(fps()*5)))throw Error('请填写花字文案，花字时长最多 5 秒')
      if(!(x.frames>=5&&x.frames<=Math.floor(fps()*15)))throw Error('动画时长须在 5 帧至 15 秒之间')
      if(x.style||files[0].input.files[0]){if(!await studioConfirm('发送创意、画面文字、品牌风格及已选参考和设计素材缩略图给 Agent，按轻度推理设计预设参数。继续？'))return}
      for(const [i,o] of files.entries()){
@@ -167,8 +180,15 @@ function motionForm(box,title,shot){
       if(f&&!o.key)o.key=(await api('/motion-ref',f,{'X-Name':encodeURIComponent(f.name),'X-Motion-Role':i?'asset':'reference'})).key
      }
      info.textContent='正在创建可编辑动画并打开 Studio…'
-     await window.openEditable('new',{cine:x.kind,text:x.copy,sub:x.sub,seconds:x.frames/fps(),style:x.style,opaque:x.opaque,ref:files[0].key,asset:files[1]?.key})
-     info.textContent='已打开实时预览 · 确认渲染后可采用到空轨';return
+     let openDesign=window.openEditable
+     if(title){
+      const slot=$('titleDesignHost')||add(box,'div')
+      slot.id='titleDesignHost';slot.textContent=''
+      openDesign=editablePanel(slot,line(slot),true)
+     }
+     await openDesign('new',{...addition,cine:x.kind,text:x.copy,sub:x.sub,seconds:x.frames/fps(),style:x.style,opaque:x.opaque,ref:files[0].key,asset:files[1]?.key,foley:foley.checked})
+     if(openDesign.setFoley)openDesign.setFoley(foley.checked)
+     info.textContent='已打开实时预览 · 确认渲染后可采用到空轨';if(!title)document.querySelector('#studio [data-ac=code]')?.scrollIntoView({block:'start'});return
     }
     if(x.remotion){await window.openEditable('new',{text:x.copy,sub:x.sub,seconds:x.frames/fps()});info.textContent='已打开代码视频源工程，请在上方确认渲染。';return}
     if(title&&!x.copy)throw Error('请填写花字文案')

@@ -44,7 +44,7 @@ class H(BaseHTTPRequestHandler):
   return baseflow
  def do_GET(self):
   if self.headers.get('Host')!=host:return self.send_error(403)
-  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='cinema-25'))
+  if self.path=='/health':return self.send(dict(service='AI-Cut-Director',panelRevision='desk-29'))
   try:
    if self.path in ('/account','/session','/panel','/'):return self.get(baseflow)
    if not login.status()['ok']:return self.send(dict(error='请先连接当前 Agent',login=True),code=401)
@@ -169,12 +169,13 @@ class H(BaseHTTPRequestHandler):
     task['stop'].set()
     return self.send(dict(message='正在中止拆镜，保留已完成批次'))
    if self.path=='/editable':
-    if key!=panel_token or flow is baseflow or not 0<size<6000:raise ValueError('请从当前序列打开代码视频')
+    if key!=panel_token or flow is baseflow or not 0<size<1450000:raise ValueError('请从当前序列打开代码视频，表格限 1 MB')
     import editable
     req=json.loads(self.rfile.read(size))
     director_gate.allow(flow,'/open-remotion','open')
     if req.get('op')=='new' and req.get('cine'):astra.select('low')
-    if req.get('op') in ('apply','update'):
+    if req.get('op')=='refine':astra.select('low')
+    if req.get('op') in ('apply','update','eventRetry'):
      with lock,studio.lock:return self.send(editable.execute(flow,req))
     return self.send(editable.execute(flow,req))
    if self.path=='/project-chat':

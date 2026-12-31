@@ -171,7 +171,7 @@ def batch(w,s,target,selected,auto,local):
  prefs=s.get('voiceSettings',{})
  results=s.setdefault('voiceResults',{})
  folder=studio.folder(w)/uuid.uuid4().hex;folder.mkdir()
- todo=[(t,r,dict(line=t['text'],voice='',note='角色 '+r+'，'+prefs.get(r,{}).get('preset','')+'，'+t['note'])) for t in rows for r in t['roles']]
+ todo=[(t,r,dict(line=t['text'],voice='',note='角色 '+r+'，'+prefs.get(r,{}).get('preset','')+'，'+prefs.get(r,{}).get('direction','')+'，'+t['note'])) for t in rows for r in t['roles']]
  if not local:
   studio.progress='Agent 正在分析所选台词的语速与重音…'
   try:astra.casting(dict(shots=[c for t,r,c in todo],autoStyle=s['style']))

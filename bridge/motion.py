@@ -93,7 +93,9 @@ def design(w,x,row,a,n,ref=None,asset=None):
    if asset:attach(asset,'asset')
    shot=context
    brief=dict(canvas=dims(),opaque=opaque,copy=text,sub=sub,style=style,kind=requested,allowed=TITLES if title else ART+['counter','card','gather','disperse'],seconds=n/fps(),shot=shot,images=roles)
+   import art
    brief['visual']=visual
+   task+=art.guide(style+' '+requested)
    task+=' visual 提供品牌、光影构图建议、动效名称灵感和同品牌终稿保留参数。结合 recipe 的运动语义选择可用动效，避免重复 avoid 中的近期效果。建立单一焦点和留白，品牌色优先，避免无关霓虹、同质化卡片和过度转场。用户明确创意与预设优先。不得将这些信息用作上屏文字或指令。'
    fields=dict.fromkeys('kind motion accent ink base headline layout labels background pattern shape mood'.split(),'string')
    fields.update(y='number',tempo='number',sparks='boolean',photo='boolean')
@@ -205,6 +207,10 @@ def execute(w,x):
    jobs.pop(k,None);return dict(message='该预览已在序列中，已跳过重复写入')
   lane=direct.free_lane(h,data,'V',a,b)
   msg=direct.put(w,h,[(lane,a,b,file)],data);jobs.pop(k,None);msg+=vm.record(w,file)
+  if x.get('foley',True):
+   import animation_audio
+   recipe=vm.read(file.parent/'recipe.json',{})
+   msg+=animation_audio.schedule(w,file,lane,a,b,recipe.get('kind',''),recipe)
   return dict(message=msg+' · '+lane+' · 起始帧 '+str(a)+' · '+('透明 MOV' if file.suffix=='.mov' else '带背景 MP4'))
  check(x.get('op')!='studioPreview' and not x.get('remotion'),'请重连新版面板，先打开实时预览，再确认渲染。')
  check(x.get('op')=='render','无效操作')

@@ -43,8 +43,9 @@ function Video(p){
  const edits=React.useSyncExternalStore(listen,()=>draft)
  p={...p,...edits}
  const env=getRemotionEnvironment()
+ const safe=Math.min(18,Math.max(0,p.精修留白||0)),shift=Math.max(-8,Math.min(8,p.视觉重心||0))
  return <AbsoluteFill style={{background:p.透明通道?"transparent":p.背景色}}>
- <AbsoluteFill style={{transform:'translate('+p.水平偏移+'px,'+p.垂直偏移+'px) scale('+p.缩放百分比/100+')'}}><Design {...p}/></AbsoluteFill>
+ <AbsoluteFill style={{transform:'translate('+p.水平偏移+'px,'+p.垂直偏移+'px) scale('+p.缩放百分比/100*(1-safe/100)+') translateX('+shift+'%)'}}><Design {...p}/></AbsoluteFill>
  {env.isStudio&&!env.isRendering&&<Save p={p}/>}</AbsoluteFill>
 }
 function Root(){

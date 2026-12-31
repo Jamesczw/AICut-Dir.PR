@@ -1,5 +1,5 @@
 function visualBrand(parent){
- const panel=el(parent,'details',null),label=el(panel,'summary','品牌视觉记忆（选填）')
+ const panel=el(parent,'details',null),label=el(panel,'summary','品牌视觉记忆（选填）');panel.dataset.ac='brand'
  let loaded=false
  panel.ontoggle=async()=>{
   if(!panel.open||loaded)return
@@ -60,7 +60,7 @@ function cutStyles(d,v){
 function styleHint(sel,v){return variantHints[sel.value]||(sel.value?'说明如何使用本机保存的节奏。':v?'写下新版本要求，例如突出产品细节，保留现场原声。':'描述剪辑风格、必留台词、删减段落与转场。')}
 function variantForm(top,d){
  const toggle=el(top,'button','＋ 生成其他剪辑版本'),box=el(top,'article',null)
- box.hidden=true;toggle.onclick=()=>box.hidden=!box.hidden
+ toggle.dataset.ac='variant';box.hidden=true;toggle.onclick=()=>box.hidden=!box.hidden
  const style=crSelect(el(box,'label','剪辑风格'),cutStyles(d,true))
  el(box,'small','基于当前剪点调整景别，缩短时选取连续片段。改画幅采用主画面居中铺满、上层等比适配，字幕需检查。')
  const clock=crInput(el(box,'label','目标时长 · '+fpsLabel()),'留空继承 · 时:分:秒:帧')
@@ -162,7 +162,7 @@ function directorPanel(top,d,fileBtn){
  note.placeholder='描述节奏、必留台词、删减段落和转场。例如先听到地点再切外景，片尾保留原声。'
  note.rows=3;note.maxLength=2400;note.value=pref.note||''
  const area=el(form,'div',null);form.insertBefore(area,src)
- el(area,'b','参考视频（选填）')
+ area.dataset.ac='reference';el(area,'b','参考视频（选填）')
  const file=el(area,'input',null);file.type='file';file.hidden=true;file.accept='.mp4,.mov,.m4v,.avi,.webm,.mkv'
  const choose=el(area,'button','＋ 上传参考视频');choose.onclick=()=>file.click()
  const refBox=el(area,'div',null);refBox.hidden=true
@@ -232,6 +232,14 @@ function directorPanel(top,d,fileBtn){
  }
  form.addEventListener('input',remember);form.addEventListener('change',remember)
 
+ const look=el(form,'small','')
+ look.className='acBadge'
+ const direction=()=>{
+  const description=style.value+' '+note.value+' '+(d.name||'')
+  const rule=[[/发布|产品|新品/,'同一轮廓串联特写，卖点留出阅读时间'],[/展会|招商/,'原声切入，动作衔接，数据落稳'],[/软件|界面|演示|SaaS/i,'先展示操作，再停住看结果'],[/音乐|节拍|快节奏/,'节拍切换景别，主体动作优先'],[/年度|统计/,'以同单位数字呈现变化'],[/非遗|水墨|工艺/,'以轮廓和材质变化衔接微距画面']].find(([test])=>test.test(description))
+  look.textContent='视觉建议 · '+(rule?.[1]||'尊重原片动势，重点文字留足阅读时间')
+ }
+ direction();style.addEventListener('change',direction);note.addEventListener('input',direction)
  const controls=el(form,'div',null);controls.className='deskGo'
  const help=el(controls,'small','')
  const valid=()=>origin===scope&&wrap.isConnected

@@ -5,26 +5,26 @@ const msg=t=>text('soundMsg',t),cue=()=>bank.cues[ci],soundAction=async fn=>{
 }
 const postSound=(op,extra={})=>api('/sound',{version:s.version,rev:bank.rev,cue:ci,item:si,op,...extra})
 function soundEvent(id,fn){$(id).onclick=()=>soundAction(fn)}
-function soundStamp(){if(!bank)return;let c=cue();text('stamp',(kind==='fx'?'音效':'音乐')+' · '+tc(Math.round(c.a*fps()))+' · '+c.title)}
+function soundStamp(){if(!bank||!cue())return;let c=cue();text('stamp',(kind==='fx'?'音效':'音乐')+' · '+tc(Math.round(c.a*fps()))+' · '+c.title)}
 function selectSound(n){
  si=n;let u=bank.items[n],player=$('listen');player.pause();player.removeAttribute('src')
  for(let b of $('soundList').children)b.classList.toggle('on',+b.dataset.n===n)
- text('nowSound',u?u.name+'　'+u.seconds.toFixed(2)+' s':'暂无候选，请检索或生成')
+ text('nowSound',u?u.name+'　'+(Number.isFinite(u.seconds)?u.seconds.toFixed(2)+' s':'时长待核对'):'暂无候选，请检索或生成')
  $('takeSound').disabled=$('changeSound').disabled=!u
  let g=$('shape').getContext('2d');g.clearRect(0,0,660,80)
- if(!u)return
- player.src=u.url+'#t='+(n===cue().item?(cue().offset||0):0)
- let w=660/u.shape.length;g.fillStyle=kind==='music'?'#79e9c6':'#ffb578';u.shape.forEach((v,j)=>g.fillRect(j*w,40-38*v,Math.max(1,w-2),Math.max(2,76*v)))
+ if(!u||!u.url){$('takeSound').disabled=$('changeSound').disabled=true;if(u)text('nowSound',u.name+' · 音频不可用，请重新检索');return}
+ player.src=u.url+'#t='+(n===cue()?.item?(cue().offset||0):0)
+ if(!Array.isArray(u.shape)||!u.shape.length)return;let w=660/u.shape.length;g.fillStyle=kind==='music'?'#79e9c6':'#ffb578';u.shape.forEach((v,j)=>g.fillRect(j*w,40-38*v,Math.max(1,w-2),Math.max(2,76*v)))
 }
 $('shape').onclick=e=>{let a=$('listen');if(isFinite(a.duration))a.currentTime=a.duration*e.offsetX/$('shape').clientWidth}
-function library(){
+function library(){if(!bank)return
  let list=clear('soundList'),q=$('searchSound').value.toLowerCase()
  bank.items.forEach((u,n)=>{if(u.kind!==kind||!u.name.toLowerCase().includes(q))return
- let b=el(list,'button',null,()=>selectSound(n));b.dataset.n=n;b.classList.toggle('on',n===si);el(b,'span',(n===cue().item?'✓ ':'')+u.name);el(b,'small',u.seconds.toFixed(1)+'s')})
+ let b=el(list,'button',null,()=>selectSound(n));b.dataset.n=n;b.classList.toggle('on',n===si);el(b,'span',(n===cue()?.item?'✓ ':'')+u.name);el(b,'small',(Number.isFinite(u.seconds)?u.seconds.toFixed(1)+'s':'时长待核对'))})
  text('soundCount',list.children.length+' 条')
 }
 $('searchSound').oninput=library
-function cueUI(n){
+function cueUI(n){if(!bank?.cues?.[n])return msg('未找到声音落点，请刷新当前序列')
  ci=n;let c=cue();kind=c.kind;let menu=clear('cue');$('searchSound').value=''
  $('musicTab').classList.toggle('on',kind==='music');$('fxTab').classList.toggle('on',kind==='fx')
  bank.cues.forEach((p,j)=>{if(p.kind===kind)el(menu,'option',tc(Math.round(p.a*fps()))+'　'+p.title+(p.onSequence?.length?'　✓ '+p.onSequence.map(v=>v.lane).join('/'):(p.pinned?'　✓':''))).value=j})
@@ -34,7 +34,7 @@ function cueUI(n){
  selectSound(live[0]?.index??c.item??bank.items.findIndex(u=>u.kind===kind))
  if(!embedded&&s.hasVideo&&v.paused)v.currentTime=c.a
 }
-function tab(k){let n=bank.cues.findIndex(p=>p.kind===k);if(n>=0)cueUI(n);else {msg(k==='fx'?'暂无音效落点，请点击「播放头新增音效」。当前仍为音乐。':'暂无音乐落点')}}
+function tab(k){if(!bank)return msg('请先读取当前序列');let n=bank.cues.findIndex(p=>p.kind===k);if(n>=0)cueUI(n);else {msg(k==='fx'?'暂无音效落点，请点击「播放头新增音效」。当前仍为音乐。':'暂无音乐落点')}}
 $('addFxCue').hidden=!embedded
 soundEvent('addFxCue',async()=>{
  if(!bank)throw Error('请先读取当前序列')
@@ -120,14 +120,39 @@ async function runDesign(fromBank=false){
  }
 }
 soundEvent('scanAudio',()=>runDesign())
+async function animationEvents(){
+ let host=$('animationEvents')
+ if(!host){host=el($('soundZone'),'details',null);host.dataset.ac='foley';host.id='animationEvents';$('soundZone').prepend(host)}
+ host.textContent=''
+ el(host,'summary','动画声音落点 · 查看与补配')
+ host.ontoggle=()=>{if(host.open)soundAction(refresh)}
+ async function refresh(){
+  const data=await api('/editable',{version:s.version,op:'eventList'})
+  let body=host.querySelector('article')||el(host,'article',null);body.textContent=''
+  if(!data.items.length)el(body,'small','尚未记录动画声音事件')
+  const ids=[]
+  for(const v of data.items){
+   el(body,'div',tc(v.at)+' · '+v.event+' · '+v.status)
+   if(['未匹配','待重试','待匹配'].includes(v.status))ids.push(v.id)
+  }
+  if(ids.length)for(const agent of [false,true])el(body,'button',agent?'Agent 补配':'仅补配待处理音效',null).onclick=()=>soundAction(async()=>{
+   if(agent&&!await studioConfirm('仅发送动画动作、候选音效名称与秒数给 Agent 轻度匹配，确认后写入空轨。继续？'))return
+   msg('正在匹配待补事件…')
+   const result=await api('/editable',{version:s.version,op:'eventRetry',ids,agent})
+   msg(result.message);await refresh()
+  })
+ }
+ if(host.open)await refresh()
+}
 async function audioInit(){
  document.documentElement.classList.toggle('audioMode',s.phase===7);$('soundZone').hidden=s.phase!==7;if(s.phase!==7)return
+ if(embedded)animationEvents().catch(e=>msg(e.message))
  if(!embedded)text('renderSound','生成 Premiere 分轨 XML');else {$('linkPr').hidden=true;text('match','Agent 编排已入库音频')}
  $('save').disabled=false;$('memo').placeholder='填写音乐、节奏、音量或音效修改意见…'
  if(embedded&&s.connected&&!soundBusy&&s.clips.length){
   try{msg((await api('/direct',{version:s.version,op:'sync'})).message)}catch(e){msg(e.message)}
  }
- bank=null
+ bank=null;for(const id of ['soundList','cue','audioPool','cueCurrent','cueInfo','stock','audioSummary','nowSound'])clear(id);$('listen').pause();$('listen').removeAttribute('src');$('shape').getContext('2d').clearRect(0,0,660,80);$('takeSound').disabled=$('changeSound').disabled=true
  if(!s.clips.length){msg('请先在当前序列完成 V1 粗剪');return}
  try{bank=await api('/sound');audioPool();if(embedded)await studioCall('get')}catch(e){msg(e.message);return};text('stock',bank.items.length+' 条 · '+bank.cues.length+' 个落点'+(bank.directorHint?' · 导演要求 '+bank.directorHint.slice(0,180):''));cueUI(Math.min(ci,bank.cues.length-1));followSound()
 }
@@ -141,7 +166,7 @@ for(let id of ['soundFiles'])$(id).onchange=e=>soundAction(async()=>{
  try{last=await api('/sound-upload',f,{'X-Sound-Version':encodeURIComponent(s.version),'X-Kind':mode,'X-Name':encodeURIComponent(f.name)})}catch(err){errors.push(f.name+' '+err.message)}
  }
  await audioInit()
- if(last){let t=bank.items[last.index].kind;if(t!==kind)tab(t);if(kind===t)selectSound(last.index);else return msg('已入库，请先新增音效落点再选择候选。')}
+ if(last&&!bank?.items?.[last.index])return msg('音频已入库，当前序列暂无对应落点');if(last){let t=bank.items[last.index].kind;if(t!==kind)tab(t);if(kind===t)selectSound(last.index);else return msg('已入库，请先新增音效落点再选择候选。')}
  msg('已导入 '+(files.length-errors.length)+' 条。点击自动选配或手动采用。'+errors.slice(0,2).join(' '))
 })
 soundEvent('match',async()=>{await authorizeAstra();if(embedded)return runDesign(true);let r=await postSound('auto');await audioInit();msg('已选配 '+r.matched+' 处')})
